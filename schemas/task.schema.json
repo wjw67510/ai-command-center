@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wjw67510/ai-command-center/schemas/task.schema.json",
+  "title": "AI Command Center Task",
+  "type": "object",
+  "required": ["task_id", "goal", "project", "status", "created_at", "acceptance_criteria"],
+  "additionalProperties": false,
+  "properties": {
+    "task_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{5,63}$" },
+    "goal": { "type": "string", "minLength": 8 },
+    "project": { "type": "string", "enum": ["solana-meme-ai-researcher", "rea-lab", "cross-project"] },
+    "status": { "type": "string", "enum": ["queued", "planning", "running", "blocked", "review", "completed", "failed"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+    "constraints": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "execution_plan": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "evidence": { "type": "array", "items": { "type": "string", "format": "uri" }, "default": [] },
+    "result_summary": { "type": "string" },
+    "blockers": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "requires_user_approval": { "type": "boolean", "default": false }
+  }
+}
