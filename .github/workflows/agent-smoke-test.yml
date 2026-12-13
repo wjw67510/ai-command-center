@@ -1,12 +1,64 @@
 name: Free local AI agent smoke test
+
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/agent-smoke-test.yml']
+    paths:
+      - ".github/workflows/agent-smoke-test.yml"
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  placeholder:
+  ollama-aider-smoke-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 55
     steps:
-      - run: echo 'Smoke test workflow bootstrapped'
+      - name: Install Ollama and the small coding model
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5-coder:3b
+      - name: Install Aider
+        run: |
+          python -m pip install --disable-pip-version-check aider-chat
+          aider --version
+      - name: Let the local AI modify a real test file
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/agent-smoke"
+          cd "${RUNNER_TEMP}/agent-smoke"
+          git init
+          git config user.name "AI Command Center Smoke Test"
+          git config user.email "actions@users.noreply.github.com"
+          printf 'ANSWER = "old"\n' > answer.py
+          git add answer.py
+          git commit -m "Create smoke test fixture"
+          aider --model ollama_chat/qwen2.5-coder:3b --yes --no-auto-commits --message 'Edit answer.py so ANSWER is exactly "agent-ok". Do not change any other file.'
+          grep -Fx 'ANSWER = "agent-ok"' answer.py
+          git diff --check
+          git diff --binary > "${RUNNER_TEMP}/agent-smoke.patch"
+          test -s "${RUNNER_TEMP}/agent-smoke.patch"
+          mkdir -p "${GITHUB_WORKSPACE}/agent-smoke-result"
+          cp answer.py "${GITHUB_WORKSPACE}/agent-smoke-result/answer.py"
+          cp "${RUNNER_TEMP}/agent-smoke.patch" "${GITHUB_WORKSPACE}/agent-smoke-result/changes.patch"
+          printf 'PASS: local Ollama model + Aider changed answer.py and produced a non-empty patch.\n' > "${GITHUB_WORKSPACE}/agent-smoke-result/RESULT.txt"
+      - name: Upload smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-local-ai-agent-smoke-test
+          path: agent-smoke-result/
+          if-no-files-found: warn
+          retention-days: 14
