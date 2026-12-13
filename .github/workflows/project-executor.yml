@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           test -n "$GOAL"
           case "$MODE" in
-            tests|rea-js-analysis|report) ;;
+            tests|rea-js-analysis|ai-agent|report) ;;
             *) echo "Unsupported task mode: $MODE" >&2; exit 2 ;;
           esac
           case "$REPOSITORY" in
@@ -64,6 +64,64 @@ jobs:
         run: |
           echo "Use the REA repository's own CI qualification workflow for this project."
           exit 2
+      - name: Install local Ollama model runtime
+        if: inputs.mode == 'ai-agent'
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5-coder:3b
+          python -m pip install --disable-pip-version-check aider-chat
+      - name: Run free local coding agent
+        if: inputs.mode == 'ai-agent'
+        timeout-minutes: 20
+        shell: bash
+        env:
+          TASK_GOAL: ${{ inputs.task_goal }}
+        run: |
+          set -euo pipefail
+          cat > "${RUNNER_TEMP}/agent-task.md" <<'PROMPT'
+          You are making a small, careful code change in this repository.
+          Follow the user's task below. Inspect relevant source and tests first.
+          Do not modify GitHub Actions workflows, secrets, credentials, deployment settings,
+          billing, or repository permissions. Do not add paid APIs, API keys, or paid services.
+          Do not weaken security checks, tests, or safety gates to make tests pass.
+          Do not claim tests were run unless you actually ran them.
+          Make the smallest coherent change. If the request is ambiguous or unsafe,
+          do not guess; explain the blocker in your final response.
+          
+          USER TASK:
+          PROMPT
+          printf '%s\n' "$TASK_GOAL" >> "${RUNNER_TEMP}/agent-task.md"
+          aider --model ollama_chat/qwen2.5-coder:3b \
+            --message-file "${RUNNER_TEMP}/agent-task.md" \
+            --yes --no-auto-commits --no-check-update --no-show-model-warnings
+          git diff --check
+          git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
+          if [ -s "${RUNNER_TEMP}/ai-agent.patch" ]; then
+            mkdir -p ai-agent-result
+            cp "${RUNNER_TEMP}/ai-agent.patch" ai-agent-result/changes.patch
+            git diff --stat > ai-agent-result/change-summary.txt
+            echo "AI agent produced a reviewable patch. It has not been merged." > ai-agent-result/STATUS.txt
+          else
+            mkdir -p ai-agent-result
+            echo "No code changes were produced. Review the workflow log for the agent response." > ai-agent-result/STATUS.txt
+          fi
+      - name: Upload AI agent patch
+        if: always() && inputs.mode == 'ai-agent'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-agent-patch
+          path: ai-agent-result/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Validate and run pinned REA analysis
         if: inputs.mode == 'rea-js-analysis'
         shell: bash
