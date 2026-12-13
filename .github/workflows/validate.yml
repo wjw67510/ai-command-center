@@ -1,0 +1,37 @@
+name: Validate command center
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate JSON configuration and schema
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          registry = json.loads(Path("config/projects.json").read_text())
+          schema = json.loads(Path("schemas/task.schema.json").read_text())
+          assert registry["schema_version"] == 1
+          projects = registry["projects"]
+          assert len(projects) == 2
+          ids = [p["id"] for p in projects]
+          assert len(ids) == len(set(ids)), "duplicate project IDs"
+          for project in projects:
+              assert project["id"] and project["repository"] and project["purpose"]
+              assert project["constraints"], f"missing constraints: {project['id']}"
+          assert schema["type"] == "object"
+          assert "task_id" in schema["required"]
+          print(f"Validated {len(projects)} registered projects and task schema.")
+          PY
