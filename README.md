@@ -9,7 +9,8 @@ A free-first coordination hub for the user's projects.
 ## What is installed
 - A central project registry and structured task contract.
 - A task-request issue form.
-- A reusable GitHub Actions executor callable from registered projects.\n- An optional free local coding-agent mode using Aider + Ollama + Qwen2.5-Coder 3B; it produces a reviewable patch artifact and does not auto-merge.
+- A reusable GitHub Actions executor callable from registered projects.
+- An optional free local coding-agent mode using Aider + Ollama + Qwen2.5-Coder 3B; it produces a reviewable patch artifact and does not auto-merge.
 - A meme-researcher test entry point.
 - An REA entry point for its existing full CI qualification and a bounded JavaScript/Electron analysis path.
 - Standard result artifacts with workflow links and explicit completion status.
