@@ -1,0 +1,37 @@
+name: "AI Command Center task"
+description: "Record a goal for the central coordinator"
+title: "[COMMAND] "
+labels: ["ai-command"]
+body:
+  - type: dropdown
+    id: project
+    attributes:
+      label: Project
+      options:
+        - solana-meme-ai-researcher
+        - wjw67510-rea-lab
+        - cross-project
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Desired result
+      description: Describe what should be true when the task is finished. No code instructions needed.
+      placeholder: "I want..."
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: Optional constraints; free/open-source first is the default.
+    validations:
+      required: false
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval boundaries
+      options:
+        - label: I approve no paid services, subscriptions, or prepaid API credits (default remains no paid services).
+          required: false
