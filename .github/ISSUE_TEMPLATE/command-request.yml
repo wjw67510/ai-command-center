@@ -1,7 +1,6 @@
 name: "AI Command Center task"
-description: "Record a goal for the central coordinator"
+description: "Record a desired outcome for the central coordinator"
 title: "[COMMAND] "
-labels: ["ai-command"]
 body:
   - type: dropdown
     id: project
@@ -25,13 +24,6 @@ body:
     id: constraints
     attributes:
       label: Constraints
-      description: Optional constraints; free/open-source first is the default.
+      description: Optional constraints. Free/open-source first; no paid services without explicit approval.
     validations:
       required: false
-  - type: checkboxes
-    id: approval
-    attributes:
-      label: Approval boundaries
-      options:
-        - label: I approve no paid services, subscriptions, or prepaid API credits (default remains no paid services).
-          required: false
