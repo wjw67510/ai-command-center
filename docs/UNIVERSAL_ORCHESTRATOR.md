@@ -20,7 +20,7 @@ Each project has a unique ID, exact owner/repository, purpose, supported domains
 An adapter declares domains, capabilities, permissions, cost class, inputs, outputs, side effects, approval requirements, timeout/retry policy, health check, and evidence format. Missing credentials or runtime support means `blocked`, not success.
 
 ## Current implementation truth
-- Implemented in code: GitHub Actions intake, registry-driven routing, optional single-target GitHub App dispatch, destination receiver template, bounded Ollama/Aider execution with domain-aware Qwen2.5 general/coder model selection, CI validation, review PRs, and report artifacts.
+- Implemented in code: GitHub Actions intake, registry-driven routing, single-target GitHub App dispatch and target-run completion polling, destination receiver template, bounded Ollama/Aider execution with domain-aware Qwen2.5 general/coder model selection, CI validation, review PRs, and report artifacts.
 - Installed: routed-task receiver workflows on the default branches of `wjw67510/solana-meme-ai-researcher` and `wjw67510/wjw67510-rea-lab`.
-- Still blocked pending one-time authorization: configure the GitHub App ID/private key in the coordinator and run a harmless end-to-end dispatch test. Dispatch acceptance alone is not completion evidence.
+- Still blocked pending one-time authorization: configure the GitHub App ID/private key in the coordinator and run a harmless end-to-end dispatch test. The coordinator now waits for the correlated target run and captures its conclusion and artifact metadata; dispatch acceptance alone is not completion evidence.
 - Not implemented in the repository runtime: persistent 24/7 workers, browser/phone/device control, actual image/video/audio rendering, social account publishing, and external analytics ingestion.
