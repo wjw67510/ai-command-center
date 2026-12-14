@@ -7,19 +7,19 @@ A free-first, extensible coordinator for projects and work across many domains. 
 - `wjw67510/solana-meme-ai-researcher` — very-early Solana token discovery and risk research.
 - `wjw67510/wjw67510-rea-lab` — authorized web, Android, Electron, and native application analysis.
 
-The registry is data-driven: add project records rather than hardcoding a project count. See [project onboarding](docs/PROJECT_ONBOARDING.md).
+## Add any new project
+Open **Actions → AI Command Center - Register Project → Run workflow**. Enter the public GitHub repository, project purpose, and supported domain IDs. It validates the entry and opens a review-required registry PR with `pending_onboarding` status. Then install the caller workflow in that repository and verify a test run before marking it `registered`. See [Project Onboarding](docs/PROJECT_ONBOARDING.md).
 
 ## Work domains
 Software, content, image/design, video/audio, business/office, data/research, web/mobile, security/reverse engineering, finance/crypto research, education, agent automation, and IoT/robotics. Domain names and adapter status live in `config/capabilities.json`.
 
 ## Current task entry
-Open **Actions → AI Command Center - Universal Task Intake → Run workflow** and describe the outcome in natural language. The current GitHub runner uses a bounded local Ollama + Qwen2.5-Coder 3B + Aider agent for work in the calling repository, then uploads a report/patch and creates a review-required PR when appropriate.
-
-A structured issue form is also available through **New issue → AI Command Center task**.
+Open **Actions → AI Command Center - Universal Task Intake → Run workflow** and describe the outcome in natural language. Or create an owner-authored issue using **New issue → AI Command Center task**. The current GitHub runner uses a bounded local Ollama + Qwen2.5-Coder 3B + Aider agent for work in the calling repository, then uploads a report/patch and creates a review-required PR when appropriate.
 
 ## What is genuinely connected today
 - GitHub Actions task intake and validation.
-- A registry of projects and supported work domains.
+- Extensible project registry and self-service registration PRs.
+- Domain and adapter capability catalog.
 - Free local Ollama/Aider code and text-artifact execution on a GitHub-hosted runner.
 - CI validation, review PR creation, and downloadable workflow artifacts.
 
