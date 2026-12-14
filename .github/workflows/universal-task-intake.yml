@@ -89,6 +89,7 @@ jobs:
               out.write(f"project_id={requested}\n")
               out.write(f"repository={repository}\n")
               out.write(f"repository_name={name}\n")
+              out.write(f"repository_owner={owner}\n")
           print(f"Resolved {requested} -> {repository}")
           PY
 
