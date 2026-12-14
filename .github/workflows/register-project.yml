@@ -1,0 +1,125 @@
+name: AI Command Center - Register Project
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "Stable lowercase ID, e.g. my-new-app"
+        required: true
+        type: string
+      repository:
+        description: "Exact GitHub owner/repository"
+        required: true
+        type: string
+      purpose:
+        description: "What this project does"
+        required: true
+        type: string
+      domains:
+        description: "Comma-separated domain IDs from config/capabilities.json"
+        required: true
+        type: string
+      constraints:
+        description: "Optional comma-separated safety or budget constraints"
+        required: false
+        type: string
+        default: "free_and_open_source_first,require_explicit_approval_for_external_side_effects"
+      default_mode:
+        description: "Default executor mode"
+        required: true
+        type: choice
+        options:
+          - ai-agent
+          - research_and_engineering
+          - authorized_analysis
+          - report
+        default: ai-agent
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: project-registry-registration
+  cancel-in-progress: false
+
+jobs:
+  register:
+    if: github.actor == 'wjw67510'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current registry
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Verify public repository and register pending project
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+          REPOSITORY: ${{ inputs.repository }}
+          PURPOSE: ${{ inputs.purpose }}
+          DOMAINS: ${{ inputs.domains }}
+          CONSTRAINTS: ${{ inputs.constraints }}
+          DEFAULT_MODE: ${{ inputs.default_mode }}
+        run: |
+          set -euo pipefail
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          curl -fsSL -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPOSITORY" -o "${RUNNER_TEMP}/target-repository.json"
+          python - "$PROJECT_ID" "$REPOSITORY" "$PURPOSE" "$DOMAINS" "$CONSTRAINTS" "$DEFAULT_MODE" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+
+          project_id, repository, purpose, domains_raw, constraints_raw, default_mode = sys.argv[1:]
+          if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,63}", project_id):
+              raise SystemExit("project_id must be lowercase letters, numbers, and hyphens.")
+          if len(purpose.strip()) < 8:
+              raise SystemExit("purpose must contain at least 8 characters.")
+          target = json.loads(Path(__import__("os").environ["RUNNER_TEMP"], "target-repository.json").read_text())
+          if target.get("full_name", "").lower() != repository.lower() or target.get("archived"):
+              raise SystemExit("Repository does not match the requested public repository or is archived.")
+          if target.get("private"):
+              raise SystemExit("Private repository registration needs an explicitly authorized private-repository integration.")
+          registry_path = Path("config/projects.json")
+          capabilities_path = Path("config/capabilities.json")
+          registry = json.loads(registry_path.read_text())
+          capabilities = json.loads(capabilities_path.read_text())
+          known_domains = {item["id"] for item in capabilities["domains"]}
+          domains = sorted({value.strip() for value in domains_raw.split(",") if value.strip()})
+          if not domains or not set(domains).issubset(known_domains):
+              raise SystemExit("domains must be selected from config/capabilities.json.")
+          if any(item["id"] == project_id for item in registry["projects"]):
+              raise SystemExit("project_id is already registered.")
+          if any(item["repository"].lower() == repository.lower() for item in registry["projects"]):
+              raise SystemExit("repository is already registered.")
+          constraints = [value.strip() for value in constraints_raw.split(",") if value.strip()]
+          registry["projects"].append({
+              "id": project_id,
+              "repository": repository,
+              "purpose": purpose.strip(),
+              "domains": domains,
+              "default_mode": default_mode,
+              "status": "pending_onboarding",
+              "constraints": constraints or ["free_and_open_source_first"]
+          })
+          registry["projects"].sort(key=lambda item: item["id"])
+          registry_path.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n")
+          print(f"Registered {project_id} as pending_onboarding. No remote workflow or permissions were changed.")
+          PY
+      - name: Create review-required registry pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_ID: ${{ inputs.project_id }}
+          REPOSITORY: ${{ inputs.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "AI Command Center"
+          git config user.email "actions@users.noreply.github.com"
+          branch="project-registration/${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git add config/projects.json
+          git commit -m "Register project: ${PROJECT_ID}"
+          git push origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Register project: ${PROJECT_ID}" \
+            --body "Adds ${REPOSITORY} as pending onboarding. The target repository workflow, permissions, and external accounts have not been changed. Install the caller workflow and verify a test task before changing status to registered."
