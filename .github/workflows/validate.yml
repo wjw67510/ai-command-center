@@ -38,6 +38,13 @@ jobs:
               assert project["constraints"], f"missing constraints: {project['id']}"
               assert project["domains"] and set(project["domains"]).issubset(domain_ids), f"invalid domains: {project['id']}"
               assert project.get("status") in allowed_project_states, f"invalid status: {project['id']}"
+              routing_domains = project.get("routing_domains", [])
+              routing_keywords = project.get("routing_keywords", [])
+              routing_priority = project.get("routing_priority", 0)
+              assert set(routing_domains).issubset(domain_ids), f"invalid routing domains: {project['id']}"
+              assert set(routing_domains).issubset(set(project["domains"])), f"routing domains must be supported: {project['id']}"
+              assert isinstance(routing_keywords, list) and all(isinstance(k, str) and k.strip() for k in routing_keywords), f"invalid routing keywords: {project['id']}"
+              assert isinstance(routing_priority, int) and not isinstance(routing_priority, bool) and 0 <= routing_priority <= 100, f"invalid routing priority: {project['id']}"
           adapter_ids = [a["id"] for a in capabilities["adapters"]]
           assert len(adapter_ids) == len(set(adapter_ids)), "duplicate adapter IDs"
           allowed_states = {"implemented", "scaffold_only", "not_connected"}
