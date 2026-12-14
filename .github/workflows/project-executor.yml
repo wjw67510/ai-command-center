@@ -65,7 +65,7 @@ jobs:
           import json, sys
           repository, path = sys.argv[1:]
           data = json.load(open(path, encoding="utf-8"))
-          allowed = {item["repository"] for item in data.get("projects", [])}
+          allowed = {item["repository"] for item in data.get("projects", []) if item.get("status") in {"active", "registered"}}
           if repository not in allowed:
               raise SystemExit(f"Repository is not registered in AI Command Center: {repository}")
           PY
