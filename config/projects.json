@@ -6,6 +6,9 @@
       "repository": "wjw67510/ai-command-center",
       "purpose": "Universal task intake, project routing, agent orchestration, open-source discovery, and result coordination.",
       "domains": ["software", "content", "image", "video_audio", "business", "data", "web_mobile", "security", "finance_crypto", "education", "automation", "iot_robotics"],
+      "routing_domains": [],
+      "routing_keywords": [],
+      "routing_priority": 0,
       "default_mode": "ai-agent",
       "status": "active",
       "constraints": ["free_and_open_source_first", "no_paid_api_or_prepaid_service_without_user_approval", "never_claim_external_platform_or_account_is_connected_without_verified_authorization", "require_explicit_user_approval_for_publishing_spending_trading_or_destructive_actions", "do_not_modify_secrets_credentials_billing_or_repository_permissions", "use_review_required_pull_requests_and_never_auto_merge", "report_actual_execution_evidence_and_limitations"]
@@ -15,6 +18,9 @@
       "repository": "wjw67510/solana-meme-ai-researcher",
       "purpose": "Discover and assess very early Solana meme-token candidates with source cross-checking and explicit risk gates.",
       "domains": ["finance_crypto", "data", "automation"],
+      "routing_domains": ["finance_crypto"],
+      "routing_keywords": ["solana", "meme coin", "memecoin", "金狗", "新币", "代币", "pump.fun", "pumpfun", "dex", "链上", "加密货币", "gmgn", "ave"],
+      "routing_priority": 80,
       "default_mode": "research_and_engineering",
       "status": "registered",
       "constraints": ["free_and_open_source_first", "no_paid_api_or_prepaid_service_without_user_approval", "do_not_weaken_buy_safety_gates_to_increase_alert_count", "distinguish_buy_watch_no_and_unknown", "exclude_stale_candidates_over_12_hours_from_early_candidate_recommendations", "report_real_scan_and_telegram_delivery_evidence"]
@@ -24,6 +30,9 @@
       "repository": "wjw67510/wjw67510-rea-lab",
       "purpose": "Authorized reverse engineering of web, Android, Electron, and native applications where supported by the actual runner and tools.",
       "domains": ["web_mobile", "security", "software"],
+      "routing_domains": ["security", "web_mobile"],
+      "routing_keywords": ["逆向", "反编译", "apk", "android app", "electron", "asar", "manifest", "ghidra", "rizin", "ida", "接口分析", "网页逆向", "js bundle", "native binary"],
+      "routing_priority": 70,
       "default_mode": "authorized_analysis",
       "status": "registered",
       "constraints": ["authorized_targets_only", "static_analysis_before_runtime_analysis", "no_access_control_bypass", "do_not_claim_unavailable_tools_ran", "preserve_evidence_and_state_limitations", "ask_before_destructive_changes_or_paid_tools"]
