@@ -20,7 +20,10 @@ Each project has a unique ID, exact owner/repository, purpose, supported domains
 An adapter declares domains, capabilities, permissions, cost class, inputs, outputs, side effects, approval requirements, timeout/retry policy, health check, and evidence format. Missing credentials or runtime support means `blocked`, not success.
 
 ## Current implementation truth
-- Implemented in code: GitHub Actions intake, registry-driven routing, single-target GitHub App dispatch and target-run completion polling, owner-only ChatGPT command-branch entry points in Solana and REA Lab, bounded Ollama/Aider execution with domain-aware Qwen2.5 general/coder model selection, CI validation, review PRs, and report artifacts.
+- Implemented: GitHub Actions intake, registry-driven routing, single-target GitHub App dispatch and target-run completion polling, owner-only ChatGPT command-branch entry points, bounded Ollama/Aider execution with domain-aware Qwen2.5 general/coder model selection, CI validation, review artifacts, and task reports.
 - Installed: routed-task receiver workflows on the default branches of `wjw67510/solana-meme-ai-researcher` and `wjw67510/wjw67510-rea-lab`.
-- Actions-only central-to-target dispatch remains blocked pending the custom GitHub App ID/private key and a harmless end-to-end test. ChatGPT-originated tasks can use the owner-only command-branch route without that custom App secret.
+- Target execution differs: Solana uses the pinned central reusable executor; REA Lab uses a local bounded executor to avoid a reusable-workflow startup failure.
+- ChatGPT-originated tasks can use the owner-only command-branch route without a custom GitHub App secret. The assistant can create a review PR through the connected GitHub integration after verifying the run output.
+- Workflow-driven PR creation with `GITHUB_TOKEN` requires the repository's **Allow GitHub Actions to create and approve pull requests** setting. A workflow permission declaration alone does not override this repository setting.
+- Actions-only central-to-target dispatch remains blocked pending the custom GitHub App ID/private key and a harmless end-to-end test.
 - Not implemented in the repository runtime: persistent 24/7 workers, browser/phone/device control, actual image/video/audio rendering, social account publishing, and external analytics ingestion.
