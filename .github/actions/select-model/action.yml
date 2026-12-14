@@ -1,0 +1,26 @@
+name: Select local task model
+description: Select the small free Ollama model for the requested task domain.
+inputs:
+  task_domain:
+    description: Task domain identifier.
+    required: true
+  task_goal:
+    description: Natural-language task goal.
+    required: true
+outputs:
+  model:
+    description: Selected Ollama model name.
+    value: ${{ steps.select.outputs.model }}
+runs:
+  using: composite
+  steps:
+    - id: select
+      shell: bash
+      env:
+        TASK_DOMAIN: ${{ inputs.task_domain }}
+        TASK_GOAL: ${{ inputs.task_goal }}
+      run: |
+        set -euo pipefail
+        python "$GITHUB_ACTION_PATH/../../../scripts/select_model.py" \
+          --domain "$TASK_DOMAIN" \
+          --goal "$TASK_GOAL" >> "$GITHUB_OUTPUT"
