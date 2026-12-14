@@ -14,7 +14,13 @@ The routed-task receiver event is installed on the default branches of:
 
 New projects still need the receiver workflow installed in their own default branch.
 
-## ChatGPT command path (no custom App secret required)\n\nFor a command issued in ChatGPT, the assistant can create a temporary branch named `command/<task-id>` in the selected target repository and add `.command/request.md` with the request. The commit message begins with `[COMMAND]` and contains the full task. The target workflow accepts this only when the push actor is `wjw67510`, invokes the pinned central executor, creates a review-required PR against the repository's default branch, and deletes the temporary command branch only after successful execution. On failure the branch remains for diagnosis. The `.command/` descriptor is excluded from the deliverable PR.\n\nSolana also accepts owner-authored `[COMMAND]` issues. REA Lab has GitHub Issues disabled, so the command-branch route is the supported ChatGPT entry point there. Neither ChatGPT route needs the custom GitHub App secret below.\n\n## One-time authorization required for Actions-only central dispatch
+## ChatGPT command path (no custom App secret required)
+
+For a command issued in ChatGPT, the assistant can create a temporary branch named `command/<task-id>` in the selected target repository and add `.command/request.md` with the request. The commit message begins with `[COMMAND]` and contains the full task. The target workflow accepts this only when the push actor is `wjw67510`, invokes the pinned central executor, creates a review-required PR against the repository's default branch, and deletes the temporary command branch only after successful execution. On failure the branch remains for diagnosis. The `.command/` descriptor is excluded from the deliverable PR.
+
+Solana also accepts owner-authored `[COMMAND]` issues. REA Lab has GitHub Issues disabled, so the command-branch route is the supported ChatGPT entry point there. Neither ChatGPT route needs the custom GitHub App secret below.
+
+## One-time authorization required for Actions-only central dispatch
 
 GitHub's default `GITHUB_TOKEN` is repository-scoped and cannot dispatch into other repositories. The central workflow supports a short-lived GitHub App installation token, scoped to the single selected target repository for each task.
 
