@@ -3,7 +3,7 @@
 ## What this hub can do now
 - Keep project identities, goals, constraints, and task records in one place.
 - Route tasks from a live project registry using project keywords and routing domains.
-- Dispatch to a selected repository through a short-lived, single-target GitHub App installation token when configured.
+- Dispatch to a selected repository through a short-lived, single-target GitHub App installation token when configured, or let ChatGPT create an owner-only temporary command branch in the selected target.
 - Receive routed tasks in the Solana research and REA Lab repositories; each runs in its own repository context.
 - Run bounded local Ollama/Aider tasks on temporary GitHub-hosted runners, selecting a small general or coding model by domain/task wording.
 - Validate configuration, create review-required PRs, and upload result artifacts.
@@ -11,7 +11,7 @@
 ## What it cannot honestly claim yet
 - It is not a hosted autonomous AI agent and cannot automatically read every new ChatGPT message.
 - The included small local models are free/open-weight, but CPU runtime, quality, and context limits apply; open-source orchestration code does not make hosting or compute unlimited.
-- Cross-repository execution is not end-to-end verified until the GitHub App is installed on the selected targets, the coordinator App ID/private key settings are configured, and a harmless routed task produces target-run evidence.
+- The Actions-only central dispatch path is not end-to-end verified until the custom App is installed on selected targets with Contents write and Actions read, its coordinator ID/private key settings are configured, and a harmless routed task produces target-run evidence. ChatGPT command branches use the connected GitHub account instead.
 - A successful dispatch request proves only event acceptance, not that the target task ran or completed.
 - GitHub-hosted runners are temporary jobs, not persistent 24/7 services.
 - Actual image/video/audio rendering, social publishing, browser/device control, and external analytics are not connected to the repository runtime.
