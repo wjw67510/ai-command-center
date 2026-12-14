@@ -16,7 +16,7 @@ Open **Actions → AI Command Center - Universal Task Intake → Run workflow**.
 - New projects can add routing keywords/domains during self-service registration; no hard-coded project dropdown update is required.
 
 ## Current execution
-The central repository uses a bounded local Ollama + Qwen2.5-Coder 3B + Aider agent on a temporary GitHub-hosted runner. The executor works in the calling repository, uploads artifacts, and creates review-required PRs when there are changes. It does not auto-merge.
+The central repository uses a bounded local Ollama + Aider agent on a temporary GitHub-hosted runner. It selects Qwen2.5-Coder 3B for software/security tasks and Qwen2.5 3B for general writing/research tasks; this is a small CPU-friendly fallback, not a frontier model. The executor works in the calling repository, uploads artifacts, and creates review-required PRs when there are changes. It does not auto-merge.
 
 The routed-task receiver workflows are now installed on the default branches of the Solana research and REA Lab repositories. Cross-repository dispatch still needs one-time GitHub App authorization: install the App on only the intended target repositories with Contents read/write, then configure `CROSS_REPO_APP_ID` and `CROSS_REPO_APP_PRIVATE_KEY` in this coordinator. Until that setup is verified, remote tasks are blocked rather than silently treated as completed. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md).
 
