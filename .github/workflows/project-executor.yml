@@ -83,7 +83,7 @@ jobs:
       - name: Select local model from the central shared action
         id: ollama-model
         if: inputs.mode == 'ai-agent'
-        uses: wjw67510/ai-command-center/.github/actions/select-model@fix/shared-model-selector-action
+        uses: wjw67510/ai-command-center/.github/actions/select-model@f821f4d5ba234eae14a43ff35800eb355abfa774
         with:
           task_domain: ${{ inputs.task_domain }}
           task_goal: ${{ inputs.task_goal }}
