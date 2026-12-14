@@ -8,7 +8,7 @@ A free-first, event-driven coordination hub for registered projects.
 
 ## Automatic task flow
 1. In a registered project, create an issue describing the requested engineering task.
-2. Add the `ai-task` label. The event starts the local Ollama + Qwen2.5-Coder 3B + Aider runner automatically, but only when the issue author is the repository owner `wjw67510`.
+2. Add the `enhancement` label. The event starts the local Ollama + Qwen2.5-Coder 3B + Aider runner automatically, but only when the issue author is the repository owner `wjw67510`.
 3. The agent inspects the project and prepares a patch. If there are changes, the workflow pushes a dedicated branch and opens a review-required pull request.
 4. Normal repository CI checks the pull request. Nothing is auto-merged; a human reviews and merges.
 5. Workflow reports and patch artifacts remain available in Actions.
