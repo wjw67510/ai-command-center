@@ -4,21 +4,29 @@
 
 The central intake resolves an explicit project ID or makes a deterministic first-pass choice from registry-defined keywords and routing domains. General work stays in this repository, Solana token research routes to `wjw67510/solana-meme-ai-researcher`, and reverse-engineering/security-analysis tasks route to `wjw67510/wjw67510-rea-lab`.
 
-A cross-repository task is sent as a `repository_dispatch` event. The destination caller invokes the central reusable executor in the destination repository's context, so changes, artifacts, and review PRs belong to the target repository.
-
-## Current receiver status
+## Current receiver architecture
 
 The routed-task receiver event is installed on the default branches of:
 - `wjw67510/solana-meme-ai-researcher`
 - `wjw67510/wjw67510-rea-lab`
 
-New projects still need the receiver workflow installed in their own default branch.
+The execution paths are intentionally not identical:
+- **Solana:** its target workflow invokes the pinned central reusable executor.
+- **REA Lab:** its target workflow uses a local bounded Ollama/Aider executor. This avoids the earlier cross-repository reusable-workflow startup failure. REA's local workflow validates that the repository is registered before execution.
 
-## ChatGPT command path (no custom App secret required)
+New projects need an approved registry entry and a receiver workflow in their own default branch.
 
-For a command issued in ChatGPT, the assistant can create a temporary branch named `command/<task-id>` in the selected target repository and add `.command/request.md` with the request. The commit message begins with `[COMMAND]` and contains the full task. The target workflow accepts this only when the push actor is `wjw67510`, invokes the pinned central executor, creates a review-required PR against the repository's default branch, and deletes the temporary command branch only after successful execution. On failure the branch remains for diagnosis. The `.command/` descriptor is excluded from the deliverable PR.
+## ChatGPT command path
 
-Solana also accepts owner-authored `[COMMAND]` issues. REA Lab has GitHub Issues disabled, so the command-branch route is the supported ChatGPT entry point there. Neither ChatGPT route needs the custom GitHub App secret below.
+For a command issued in ChatGPT, the assistant can create a temporary branch named `command/<task-id>` in the selected target repository and add `.command/request.md` with the request. The commit message begins with `[COMMAND]`. The target workflow accepts this only when the push actor is `wjw67510`.
+
+The target agent writes deliverables and uploads workflow artifacts. The assistant verifies the run and can create a review-required PR through the connected GitHub integration. This avoids depending on workflow-token PR creation. Temporary command branches are deleted only after successful execution; failed runs preserve the branch for diagnosis. The `.command/` descriptor is excluded from the deliverable PR.
+
+Solana also accepts owner-authored `[COMMAND]` issues. REA Lab has GitHub Issues disabled, so its supported ChatGPT entry point is the command-branch route. Neither ChatGPT route needs the custom GitHub App secret below.
+
+## Workflow token PR permission
+
+If a target workflow itself must create a PR using `GITHUB_TOKEN`, the repository must enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. When this is disabled, GitHub rejects `gh pr create` even if the workflow has `pull-requests: write`. Do not treat a pushed branch or uploaded artifact as proof that a PR exists.
 
 ## One-time authorization required for Actions-only central dispatch
 
@@ -35,14 +43,8 @@ In `wjw67510/ai-command-center`, add:
 
 The workflow mints an expiring installation token limited to the selected target repository. It emits the dispatch event, then polls the target's Actions run by a unique task ID and records the actual conclusion and available artifacts. The token is not used to modify target source files directly. Never paste private keys into issues, task descriptions, source files, or chat.
 
-## Target caller behavior
-
-The target caller accepts only central dispatch events whose payload identifies `wjw67510/ai-command-center` as the source and contains a non-empty task goal and unique task ID. It also accepts only owner-authored command-branch pushes with the `[COMMAND]` prefix; Solana accepts owner-authored `[COMMAND]` issues as an alternative. The reusable executor independently checks that the destination is registered and `active`/`registered` before running.
-
-GitHub allows public reusable workflows when the destination repository's Actions policy permits them. If a repository blocks public reusable workflows, its owner must review that policy; the coordinator does not change repository settings.
-
 ## Evidence and limits
 
-A successful dispatch API response is not completion. The central Actions-only route waits for the matching target run and reports its conclusion, run URL, and artifact metadata. For ChatGPT command branches, the assistant verifies the target run and review PR directly through the connected GitHub integration.
+A successful dispatch API response is not completion. The central Actions-only route waits for the matching target run and reports its conclusion, run URL, and artifact metadata. For ChatGPT command branches, the assistant verifies the target run, artifact, and review PR directly through the connected GitHub integration.
 
-No credentials are provisioned by code. Without the App variable/secret, remote dispatch stops with a clear blocker. No PAT is embedded, no secrets are printed, and no permissions are widened automatically.
+GitHub-hosted runners are temporary jobs, not persistent 24/7 workers. No credentials are provisioned by code. Without the App variable/secret, remote dispatch stops with a clear blocker. No PAT is embedded, no secrets are printed, and no permissions are widened automatically.
