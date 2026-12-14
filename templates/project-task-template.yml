@@ -2,7 +2,7 @@ name: AI Command Center - Project Task Agent
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
 
 permissions:
   contents: write
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   issue-agent:
-    if: github.event.label.name == 'ai-task' && github.event.issue.user.login == 'wjw67510'
+    if: contains(github.event.issue.labels.*.name, 'enhancement') && github.event.issue.user.login == 'wjw67510'
     uses: wjw67510/ai-command-center/.github/workflows/project-executor.yml@main
     with:
       mode: ai-agent
