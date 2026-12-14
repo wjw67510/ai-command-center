@@ -14,7 +14,11 @@ The routed-task receiver event is installed on the default branches of:
 
 New projects still need the receiver workflow installed in their own default branch.
 
-## ChatGPT command path (no custom App secret required)\n\nThe connected GitHub integration is authenticated as `wjw67510`. For a command issued in ChatGPT, the assistant can resolve the target project from the registry and create an owner-authored issue titled `[COMMAND] ...` directly in that target repository. The target receiver accepts only issues authored by `wjw67510` with this prefix, runs the bounded local agent, and uses the issue number in its Actions run name. The assistant can then inspect the target run, artifact, and review PR through the connected GitHub integration. This is the preferred path for one-message commands from ChatGPT; it does not require the custom cross-repository App credentials below.\n\n## One-time authorization required for Actions-only central dispatch
+## ChatGPT command path (no custom App secret required)
+
+The connected GitHub integration is authenticated as `wjw67510`. For a command issued in ChatGPT, the assistant can resolve the target project from the registry and create an owner-authored issue titled `[COMMAND] ...` directly in that target repository. The target receiver accepts only issues authored by `wjw67510` with this prefix, runs the bounded local agent, and uses the issue number in its Actions run name. The assistant can then inspect the target run, artifact, and review PR through the connected GitHub integration. This is the preferred path for one-message commands from ChatGPT; it does not require the custom cross-repository App credentials below.
+
+## One-time authorization required for Actions-only central dispatch
 
 GitHub's default `GITHUB_TOKEN` is repository-scoped and cannot dispatch into other repositories. The central workflow supports a short-lived GitHub App installation token, scoped to the single selected target repository for each task.
 
