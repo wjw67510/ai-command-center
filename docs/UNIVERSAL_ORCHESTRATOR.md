@@ -4,25 +4,23 @@
 One natural-language request enters one coordinator. The coordinator classifies intent, selects a registered project and domain specialist, creates an execution plan, runs only available adapters, validates outputs, and returns a concise result with evidence and blockers.
 
 ## Core pipeline
-1. Intake: capture goal, desired output, deadline/constraints, target project, and risk level.
-2. Classify: map the request to one or more domains in `config/capabilities.json`.
-3. Plan: split work into ordered tasks with acceptance criteria, dependencies, and required adapters.
-4. Route: select a registered project or a standalone capability adapter. Never infer that a repository or account is connected.
-5. Execute: use the adapter's declared capabilities only. Each adapter reports started/completed/blocked/failed and evidence.
-6. Verify: run relevant tests, fact checks, output checks, and policy/safety checks.
+1. Intake: capture the desired outcome and constraints.
+2. Classify: map the request to a domain using `config/capabilities.json`.
+3. Plan: split work into ordered tasks with acceptance criteria and dependencies.
+4. Route: use registry-defined project keywords and routing domains; explicit project selection takes precedence.
+5. Execute: invoke only declared adapters. Missing authorization or runtime support means blocked, not success.
+6. Verify: run relevant tests, fact checks, output checks, and safety checks.
 7. Approval: pause before external publishing, messages, purchases, trading, production deployment, destructive actions, or permission/secret changes.
-8. Deliver: return the artifact, destination, evidence, actual limitations, and next user action.
+8. Deliver: return artifacts, destination, evidence, actual limitations, and any required user action.
 
 ## Project onboarding contract
-Every project registration must have a unique lowercase ID, exact owner/repository, purpose, supported domains, allowed task modes, constraints, and a workflow caller based on `templates/project-task-template.yml`. A project is not active until the repository exists, registry validation passes, and its caller workflow is installed and verified.
+Each project has a unique ID, exact owner/repository, purpose, supported domains, routing domains/keywords, constraints, and status. New projects can be selected by their registry ID or discovered through registry keywords; adding a project no longer requires editing a hard-coded workflow choice list. A project is executable only when its status is `registered` or `active` and its target receiver workflow and authorization are in place.
 
 ## Adapter contract
-An adapter declares: ID, version, domains, capabilities, required permissions, cost class, inputs, outputs, side effects, approval requirements, timeout/retry policy, health check, and evidence format. Missing credentials or runtime support means `blocked`, not success.
-
-## Extensibility
-Projects and domains are data-driven. New project records do not require changing the task schema. New adapter implementations must be added behind the adapter contract and covered by validation before being marked implemented.
+An adapter declares domains, capabilities, permissions, cost class, inputs, outputs, side effects, approval requirements, timeout/retry policy, health check, and evidence format. Missing credentials or runtime support means `blocked`, not success.
 
 ## Current implementation truth
-- Implemented: GitHub Actions intake, registered-project validation, bounded Ollama/Aider coding/text task execution in the calling repository, CI validation, review PRs, and report artifacts.
-- Not implemented: dynamic cross-repository dispatch from the central workflow, hosted always-on workers, live browser/device control, image/video generation inside GitHub Actions, social account publishing, and external analytics ingestion.
+- Implemented in code: GitHub Actions intake, registry-driven routing, optional single-target GitHub App dispatch, destination receiver template, bounded Ollama/Aider coding and text-task execution, CI validation, review PRs, and report artifacts.
+- Cross-project execution is not yet end-to-end verified: the GitHub App ID/private key must be configured in the coordinator, and each destination must have the matching receiver workflow on its default branch. A dispatch acceptance is not completion evidence.
+- Not implemented in the repository runtime: persistent 24/7 workers, browser/phone/device control, actual image/video/audio rendering, social account publishing, and external analytics ingestion.
 - These are explicit adapter gaps, not features to claim as complete.
