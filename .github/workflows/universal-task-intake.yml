@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$REQUESTED_PROJECT" --domain "$TASK_DOMAIN")"
-          python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
+          python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
   execute-local:
