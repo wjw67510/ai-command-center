@@ -8,7 +8,7 @@
   "properties": {
     "task_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{5,63}$" },
     "goal": { "type": "string", "minLength": 8 },
-    "project": { "type": "string", "enum": ["solana-meme-ai-researcher", "rea-lab", "cross-project"] },
+    "project": { "type": "string", "enum": ["ai-command-center", "solana-meme-ai-researcher", "rea-lab", "cross-project"] },
     "status": { "type": "string", "enum": ["queued", "planning", "running", "blocked", "review", "completed", "failed"] },
     "created_at": { "type": "string", "format": "date-time" },
     "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },

@@ -25,13 +25,16 @@ jobs:
           schema = json.loads(Path("schemas/task.schema.json").read_text())
           assert registry["schema_version"] == 1
           projects = registry["projects"]
-          assert len(projects) == 2
           ids = [p["id"] for p in projects]
+          repositories = [p["repository"] for p in projects]
           assert len(ids) == len(set(ids)), "duplicate project IDs"
+          assert len(repositories) == len(set(repositories)), "duplicate repositories"
+          assert {"ai-command-center", "solana-meme-ai-researcher", "rea-lab"}.issubset(set(ids))
           for project in projects:
               assert project["id"] and project["repository"] and project["purpose"]
               assert project["constraints"], f"missing constraints: {project['id']}"
           assert schema["type"] == "object"
           assert "task_id" in schema["required"]
+          assert set(ids).issubset(set(schema["properties"]["project"]["enum"]))
           print(f"Validated {len(projects)} registered projects and task schema.")
           PY
