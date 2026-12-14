@@ -9,32 +9,286 @@
     "approval_required_for_external_side_effects"
   ],
   "domains": [
-    {"id":"software","name":"软件开发与维护","capabilities":["requirements","architecture","coding","tests","debugging","documentation","release_review"]},
-    {"id":"content","name":"内容创作与运营","capabilities":["research","fact_check","outline","article","copywriting","seo","platform_adaptation","content_calendar","analytics_review"]},
-    {"id":"image","name":"图片与设计","capabilities":["image_prompt","design_brief","image_editing","batch_variants"]},
-    {"id":"video_audio","name":"视频与音频","capabilities":["script","storyboard","voiceover_plan","subtitles","editing_plan","short_video_repurpose"]},
-    {"id":"business","name":"商业与办公自动化","capabilities":["research","documents","spreadsheets","presentations","crm_workflows","customer_support","marketing_ops"]},
-    {"id":"data","name":"数据分析与研究","capabilities":["collection","cleaning","analysis","visualization","reporting","monitoring"]},
-    {"id":"web_mobile","name":"网站、应用与移动端","capabilities":["web_apps","android","apk_static_analysis","electron","api_integration","deployment_review"]},
-    {"id":"security","name":"安全与逆向分析","capabilities":["authorized_static_analysis","dependency_audit","threat_model","runtime_observation","evidence_report"]},
-    {"id":"finance_crypto","name":"金融与链上研究","capabilities":["market_research","onchain_research","risk_assessment","portfolio_reporting"]},
-    {"id":"education","name":"教育与知识工作","capabilities":["learning_plan","lesson_material","summarization","assessment"]},
-    {"id":"automation","name":"智能体与自动化","capabilities":["agent_workflows","mcp_integration","browser_automation","api_monitoring","scheduled_jobs","notifications"]},
-    {"id":"iot_robotics","name":"物联网与机器人","capabilities":["device_research","telemetry","simulation_plan","control_workflow_design"]}
+    {
+      "id": "software",
+      "name": "软件开发与维护",
+      "capabilities": [
+        "requirements",
+        "architecture",
+        "coding",
+        "tests",
+        "debugging",
+        "documentation",
+        "release_review"
+      ]
+    },
+    {
+      "id": "content",
+      "name": "内容创作与运营",
+      "capabilities": [
+        "research",
+        "fact_check",
+        "outline",
+        "article",
+        "copywriting",
+        "seo",
+        "platform_adaptation",
+        "content_calendar",
+        "analytics_review"
+      ]
+    },
+    {
+      "id": "image",
+      "name": "图片与设计",
+      "capabilities": [
+        "image_prompt",
+        "design_brief",
+        "image_editing",
+        "batch_variants"
+      ]
+    },
+    {
+      "id": "video_audio",
+      "name": "视频与音频",
+      "capabilities": [
+        "script",
+        "storyboard",
+        "voiceover_plan",
+        "subtitles",
+        "editing_plan",
+        "short_video_repurpose"
+      ]
+    },
+    {
+      "id": "business",
+      "name": "商业与办公自动化",
+      "capabilities": [
+        "research",
+        "documents",
+        "spreadsheets",
+        "presentations",
+        "crm_workflows",
+        "customer_support",
+        "marketing_ops"
+      ]
+    },
+    {
+      "id": "data",
+      "name": "数据分析与研究",
+      "capabilities": [
+        "collection",
+        "cleaning",
+        "analysis",
+        "visualization",
+        "reporting",
+        "monitoring"
+      ]
+    },
+    {
+      "id": "web_mobile",
+      "name": "网站、应用与移动端",
+      "capabilities": [
+        "web_apps",
+        "android",
+        "apk_static_analysis",
+        "electron",
+        "api_integration",
+        "deployment_review"
+      ]
+    },
+    {
+      "id": "security",
+      "name": "安全与逆向分析",
+      "capabilities": [
+        "authorized_static_analysis",
+        "dependency_audit",
+        "threat_model",
+        "runtime_observation",
+        "evidence_report"
+      ]
+    },
+    {
+      "id": "finance_crypto",
+      "name": "金融与链上研究",
+      "capabilities": [
+        "market_research",
+        "onchain_research",
+        "risk_assessment",
+        "portfolio_reporting"
+      ]
+    },
+    {
+      "id": "education",
+      "name": "教育与知识工作",
+      "capabilities": [
+        "learning_plan",
+        "lesson_material",
+        "summarization",
+        "assessment"
+      ]
+    },
+    {
+      "id": "automation",
+      "name": "智能体与自动化",
+      "capabilities": [
+        "agent_workflows",
+        "mcp_integration",
+        "browser_automation",
+        "api_monitoring",
+        "scheduled_jobs",
+        "notifications"
+      ]
+    },
+    {
+      "id": "iot_robotics",
+      "name": "物联网与机器人",
+      "capabilities": [
+        "device_research",
+        "telemetry",
+        "simulation_plan",
+        "control_workflow_design"
+      ]
+    }
   ],
   "adapters": [
-    {"id":"github_actions","status":"implemented","supports":["task_intake","registered_project_validation","bounded_local_coding_agent","ci_validation","review_pull_request","artifact_report"],"limitations":["event_driven_not_24_7","github_runner_limits_apply","agent_only_changes_current_calling_repository"]},
-    {"id":"ollama_aider","status":"implemented","supports":["local_model_coding_and_text_artifacts"],"limitations":["small_model_quality_and_runtime_limits","not_an_image_or_video_generator"]},
-    {"id":"project_registry","status":"implemented","supports":["unlimited_registered_project_entries","repository_allowlist","project_constraints"],"limitations":["each_project_still_needs_a_workflow_caller_and_authorized_github_access"]},
-    {"id":"image_generation","status":"not_connected","supports":[],"limitations":["no_image_provider_credentials_or_execution_adapter_configured_in_repository"]},
-    {"id":"video_audio_generation","status":"not_connected","supports":[],"limitations":["no_media_provider_credentials_or_execution_adapter_configured_in_repository"]},
-    {"id":"social_publishing","status":"not_connected","supports":[],"limitations":["official_platform_auth_and_publishing_permissions_required"]},
-    {"id":"browser_phone_automation","status":"not_connected","supports":[],"limitations":["no_controlled_browser_or_device_runner_registered"]},
-    {"id":"mcp_external_tools","status":"scaffold_only","supports":["adapter_contract_design"],"limitations":["no_external_mcp_server_registry_or_runtime_credentials_configured"]},
-    {"id":"analytics_connectors","status":"not_connected","supports":[],"limitations":["platform_account_data_sources_not_authorized"]}
+    {
+      "id": "github_actions",
+      "status": "implemented",
+      "supports": [
+        "task_intake",
+        "registered_project_validation",
+        "bounded_local_coding_agent",
+        "ci_validation",
+        "review_pull_request",
+        "artifact_report"
+      ],
+      "limitations": [
+        "event_driven_not_24_7",
+        "github_runner_limits_apply",
+        "agent_only_changes_current_calling_repository"
+      ]
+    },
+    {
+      "id": "ollama_aider",
+      "status": "implemented",
+      "supports": [
+        "local_model_coding_and_text_artifacts"
+      ],
+      "limitations": [
+        "small_model_quality_and_runtime_limits",
+        "not_an_image_or_video_generator"
+      ]
+    },
+    {
+      "id": "project_registry",
+      "status": "implemented",
+      "supports": [
+        "unlimited_registered_project_entries",
+        "repository_allowlist",
+        "project_constraints"
+      ],
+      "limitations": [
+        "each_project_still_needs_a_workflow_caller_and_authorized_github_access"
+      ]
+    },
+    {
+      "id": "image_generation",
+      "status": "not_connected",
+      "supports": [],
+      "limitations": [
+        "no_image_provider_credentials_or_execution_adapter_configured_in_repository"
+      ]
+    },
+    {
+      "id": "video_audio_generation",
+      "status": "not_connected",
+      "supports": [],
+      "limitations": [
+        "no_media_provider_credentials_or_execution_adapter_configured_in_repository"
+      ]
+    },
+    {
+      "id": "social_publishing",
+      "status": "not_connected",
+      "supports": [],
+      "limitations": [
+        "official_platform_auth_and_publishing_permissions_required"
+      ]
+    },
+    {
+      "id": "browser_phone_automation",
+      "status": "not_connected",
+      "supports": [],
+      "limitations": [
+        "no_controlled_browser_or_device_runner_registered"
+      ]
+    },
+    {
+      "id": "mcp_external_tools",
+      "status": "scaffold_only",
+      "supports": [
+        "adapter_contract_design"
+      ],
+      "limitations": [
+        "no_external_mcp_server_registry_or_runtime_credentials_configured"
+      ]
+    },
+    {
+      "id": "analytics_connectors",
+      "status": "not_connected",
+      "supports": [],
+      "limitations": [
+        "platform_account_data_sources_not_authorized"
+      ]
+    },
+    {
+      "id": "cross_repository_dispatch",
+      "status": "scaffold_only",
+      "supports": [
+        "registered_project_lookup",
+        "single_repository_scoped_github_app_token",
+        "repository_dispatch_event",
+        "origin_run_trace"
+      ],
+      "limitations": [
+        "requires_COMMAND_CENTER_APP_ID_and_COMMAND_CENTER_APP_PRIVATE_KEY_secrets",
+        "GitHub_App_must_be_installed_only_on_intended_target_repositories_with_Contents_write",
+        "target_repository_must_install_project_task_receiver_workflow",
+        "HTTP_204_confirms_event_acceptance_not_target_execution_or_completion"
+      ]
+    },
+    {
+      "id": "project_task_receiver",
+      "status": "scaffold_only",
+      "supports": [
+        "repository_dispatch_task_intake",
+        "target_repository_local_agent_execution",
+        "target_repository_review_pr"
+      ],
+      "limitations": [
+        "receiver_template_must_be_installed_in_each_target_repository",
+        "target_repository_actions_and_reusable_workflow_access_must_be_enabled",
+        "each_target_still_needs_its_own_CI_and_runtime_validation"
+      ]
+    }
   ],
   "approval_gates": {
-    "always_require_user_approval":["external_publishing","public_posting","sending_messages","spending_money","trading_or_wallet_signing","deleting_or_overwriting_user_data","production_deployment","granting_permissions_or_storing_new_secrets"],
-    "can_run_without_extra_approval":["research_on_public_sources","draft_creation","local_tests","read_only_analysis","pull_request_creation_in_registered_repositories"]
+    "always_require_user_approval": [
+      "external_publishing",
+      "public_posting",
+      "sending_messages",
+      "spending_money",
+      "trading_or_wallet_signing",
+      "deleting_or_overwriting_user_data",
+      "production_deployment",
+      "granting_permissions_or_storing_new_secrets"
+    ],
+    "can_run_without_extra_approval": [
+      "research_on_public_sources",
+      "draft_creation",
+      "local_tests",
+      "read_only_analysis",
+      "pull_request_creation_in_registered_repositories"
+    ]
   }
-}
+}\n
