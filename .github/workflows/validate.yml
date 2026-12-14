@@ -56,3 +56,23 @@ jobs:
           PY
       - name: Test deterministic project routing
         run: python -m unittest discover -s tests -v
+      - name: Smoke-test shared model selector composite action
+        id: general-model
+        uses: ./.github/actions/select-model
+        with:
+          task_domain: content
+          task_goal: Write a useful article
+      - name: Verify general model selection
+        env:
+          MODEL: ${{ steps.general-model.outputs.model }}
+        run: test "$MODEL" = "qwen2.5:3b"
+      - name: Smoke-test coding model selection
+        id: coding-model
+        uses: ./.github/actions/select-model
+        with:
+          task_domain: security
+          task_goal: Analyze a target safely
+      - name: Verify coding model selection
+        env:
+          MODEL: ${{ steps.coding-model.outputs.model }}
+        run: test "$MODEL" = "qwen2.5-coder:3b"
