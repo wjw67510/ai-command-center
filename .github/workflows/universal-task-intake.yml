@@ -87,7 +87,7 @@ jobs:
           delimiter="TASK_EOF_$(printf '%s' "$goal" | sha256sum | cut -c1-16)"
           {
             echo "goal<<$delimiter"
-            printf '%s\\n' "$goal"
+            printf '%s\n' "$goal"
             echo "$delimiter"
             echo "domain=${INPUT_DOMAIN:-auto-detect}"
             echo "format=${INPUT_FORMAT:-best-fit}"
