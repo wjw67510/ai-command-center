@@ -32,7 +32,7 @@ def choose_project(goal: str, requested: str, domain: str, registry: dict) -> tu
     else:
         normalized = goal.casefold()
         selected = None
-        if domain == "finance_crypto" or any(k.casefold() in normalized for k in KEYWORDS["solana-meme-ai-researcher"]):
+        if any(k.casefold() in normalized for k in KEYWORDS["solana-meme-ai-researcher"]):
             selected = "solana-meme-ai-researcher"
         elif domain == "security" or any(k.casefold() in normalized for k in KEYWORDS["rea-lab"]):
             selected = "rea-lab"
@@ -55,7 +55,7 @@ def main() -> int:
         project, reason = choose_project(args.goal, args.project, args.domain, registry)
         print(json.dumps({
             "project_id": project["id"],
-            "repository": project["repository"],
+            "repository": project["repository"],\n            "repository_name": project["repository"].split("/", 1)[1],
             "reason": reason,
             "dispatch_required": project["repository"] != "wjw67510/ai-command-center",
         }, ensure_ascii=False))
