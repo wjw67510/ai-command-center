@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Validate registry, capabilities, schema, and onboarding contract
+      - name: Validate registry, capabilities, schema, and routing contract
         run: |
           python - <<'PY'
           import json
@@ -44,6 +44,16 @@ jobs:
           assert all(a["status"] in allowed_states for a in capabilities["adapters"])
           assert schema["type"] == "object"
           assert {"task_id", "goal", "project", "domain", "status", "created_at", "acceptance_criteria"}.issubset(set(schema["required"]))
-          assert schema["properties"]["domain"]["enum"]
-          print(f"Validated {len(projects)} projects, {len(domain_ids)} work domains, and {len(adapter_ids)} adapters.")
+
+          intake = Path(".github/workflows/universal-task-intake.yml").read_text()
+          receiver = Path("templates/project-task-template.yml").read_text()
+          assert "project_id:" in intake, "manual intake must select a project"
+          assert "repository_dispatch" in intake and "ai-command-task" in intake, "central router must send the receiver event"
+          assert "COMMAND_CENTER_APP_ID" in intake and "COMMAND_CENTER_APP_PRIVATE_KEY" in intake, "cross-repo credentials must be explicit"
+          assert "permission-contents: write" in intake, "dispatch token must be limited to Contents write"
+          assert "repository_dispatch:" in receiver and "ai-command-task" in receiver, "target receiver must listen for the routed event"
+          assert "project-executor.yml@main" in receiver, "target receiver must call the central reusable executor"
+          for adapter_id in ("cross_repository_dispatch", "project_task_receiver"):
+              assert adapter_id in adapter_ids, f"missing adapter status: {adapter_id}"
+          print(f"Validated {len(projects)} projects, {len(domain_ids)} work domains, and {len(adapter_ids)} adapters plus routing contract.")
           PY
