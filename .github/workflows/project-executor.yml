@@ -127,7 +127,7 @@ jobs:
           TASK_GOAL: ${{ inputs.task_goal }}
         run: |
           set -euo pipefail
-          git add -A
+          git add -A -- . ':!ai-agent-result' ':!command-center-report'
           if git diff --cached --quiet; then
             echo "No changes to publish; no pull request created."
             exit 0
