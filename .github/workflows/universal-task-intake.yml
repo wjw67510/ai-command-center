@@ -111,20 +111,28 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Require narrowly scoped GitHub App credentials
-        if: ${{ secrets.COMMAND_CENTER_APP_ID == '' || secrets.COMMAND_CENTER_APP_PRIVATE_KEY == '' }}
+      - name: Check GitHub App authorization
+        id: app-check
         shell: bash
+        env:
+          COMMAND_CENTER_APP_ID: ${{ secrets.COMMAND_CENTER_APP_ID }}
+          COMMAND_CENTER_APP_PRIVATE_KEY: ${{ secrets.COMMAND_CENTER_APP_PRIVATE_KEY }}
+          TARGET_REPOSITORY: ${{ needs.resolve-project.outputs.target_repository }}
         run: |
-          echo "::error::Cross-repository dispatch is blocked: configure COMMAND_CENTER_APP_ID and COMMAND_CENTER_APP_PRIVATE_KEY after installing a GitHub App only on the intended target repositories with Contents: write."
-          {
-            echo "## Blocked: cross-repository authorization missing"
-            echo "Target: ${{ needs.resolve-project.outputs.target_repository }}"
-            echo "No task was dispatched. No PAT or secret was created automatically."
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+          set -euo pipefail
+          if [ -z "$COMMAND_CENTER_APP_ID" ] || [ -z "$COMMAND_CENTER_APP_PRIVATE_KEY" ]; then
+            echo "::error::Cross-repository dispatch is blocked. Configure COMMAND_CENTER_APP_ID and COMMAND_CENTER_APP_PRIVATE_KEY after installing a GitHub App only on the intended target repositories with Contents: write."
+            {
+              echo "## Blocked: cross-repository authorization missing"
+              echo "- Target: $TARGET_REPOSITORY"
+              echo "- No task was dispatched. No PAT or secret was created automatically."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
       - name: Mint one-repository installation token
         id: app-token
-        if: ${{ secrets.COMMAND_CENTER_APP_ID != '' && secrets.COMMAND_CENTER_APP_PRIVATE_KEY != '' }}
+        if: steps.app-check.outputs.configured == 'true'
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ secrets.COMMAND_CENTER_APP_ID }}
