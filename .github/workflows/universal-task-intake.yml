@@ -7,6 +7,16 @@ on:
         description: "Describe the finished outcome you want"
         required: true
         type: string
+      project_id:
+        description: "Project to use, or automatic routing"
+        required: true
+        type: choice
+        options:
+          - auto-detect
+          - ai-command-center
+          - solana-meme-ai-researcher
+          - rea-lab
+        default: auto-detect
       task_domain:
         description: "Choose a domain or let the coordinator classify it"
         required: true
@@ -44,24 +54,120 @@ on:
     types: [opened]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  execute-manual:
-    if: github.event_name == 'workflow_dispatch'
-    uses: ./.github/workflows/project-executor.yml
-    with:
-      mode: ai-agent
-      task_goal: ${{ inputs.task_goal }}
-      task_domain: ${{ inputs.task_domain }}
-      deliverable_format: ${{ inputs.deliverable_format }}
+  route:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' && github.event.issue.user.login == 'wjw67510' && startsWith(github.event.issue.title, '[COMMAND]'))
+    runs-on: ubuntu-latest
+    outputs:
+      project_id: ${{ steps.route.outputs.project_id }}
+      repository: ${{ steps.route.outputs.repository }}
+      repository_name: ${{ steps.route.outputs.repository_name }}
+      dispatch_required: ${{ steps.route.outputs.dispatch_required }}
+      task_goal: ${{ steps.task.outputs.goal }}
+      task_domain: ${{ steps.task.outputs.domain }}
+      deliverable_format: ${{ steps.task.outputs.format }}
+    steps:
+      - name: Check out coordinator registry and router
+        uses: actions/checkout@v4
+      - name: Normalize task inputs
+        id: task
+        env:
+          INPUT_GOAL: ${{ inputs.task_goal }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          INPUT_DOMAIN: ${{ inputs.task_domain }}
+          INPUT_FORMAT: ${{ inputs.deliverable_format }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          goal="$INPUT_GOAL"
+          if [ -z "$goal" ]; then goal="$ISSUE_BODY"; fi
+          test -n "$goal"
+          delimiter="TASK_EOF_$(printf '%s' "$goal" | sha256sum | cut -c1-16)"
+          {
+            echo "goal<<$delimiter"
+            printf '%s\\n' "$goal"
+            echo "$delimiter"
+            echo "domain=${INPUT_DOMAIN:-auto-detect}"
+            echo "format=${INPUT_FORMAT:-best-fit}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Resolve target project from live registry
+        id: route
+        env:
+          REQUESTED_PROJECT: ${{ inputs.project_id || 'auto-detect' }}
+          TASK_DOMAIN: ${{ steps.task.outputs.domain }}
+          TASK_GOAL: ${{ steps.task.outputs.goal }}
+        run: |
+          set -euo pipefail
+          result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$REQUESTED_PROJECT" --domain "$TASK_DOMAIN")"
+          python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
+          echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
-  execute-issue:
-    if: github.event_name == 'issues' && github.event.issue.user.login == 'wjw67510' && startsWith(github.event.issue.title, '[COMMAND]')
+  execute-local:
+    needs: route
+    if: needs.route.outputs.dispatch_required == 'false'
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
-      task_goal: ${{ github.event.issue.body }}
-      task_domain: auto-detect
-      deliverable_format: best-fit
+      task_goal: ${{ needs.route.outputs.task_goal }}
+      task_domain: ${{ needs.route.outputs.task_domain }}
+      deliverable_format: ${{ needs.route.outputs.deliverable_format }}
+
+  dispatch-cross-repository:
+    needs: route
+    if: needs.route.outputs.dispatch_required == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify least-privilege GitHub App credentials are configured
+        env:
+          APP_ID: ${{ vars.CROSS_REPO_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APP_ID" ] || [ -z "$APP_PRIVATE_KEY" ]; then
+            {
+              echo "## Cross-project task not dispatched"
+              echo "Target: **$TARGET_REPOSITORY**."
+              echo "One-time setup is required: install a GitHub App only on the target repository with **Contents: read and write** permission, then add its App ID as repository variable `CROSS_REPO_APP_ID` and private key as repository secret `CROSS_REPO_APP_PRIVATE_KEY` in this coordinator."
+              echo "No token or secret was created or changed by this workflow."
+              echo "See docs/CROSS_REPO_ROUTING.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+      - name: Create short-lived token scoped to the selected target only
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CROSS_REPO_APP_ID }}
+          private-key: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          owner: wjw67510
+          repositories: ${{ needs.route.outputs.repository_name }}
+          permission-contents: write
+      - name: Send task to the target repository
+        uses: actions/github-script@v7
+        env:
+          TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
+          TASK_GOAL: ${{ needs.route.outputs.task_goal }}
+          TASK_DOMAIN: ${{ needs.route.outputs.task_domain }}
+          OUTPUT_FORMAT: ${{ needs.route.outputs.deliverable_format }}
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            await github.rest.repos.createDispatchEvent({
+              owner, repo,
+              event_type: "ai-command-center-task",
+              client_payload: {
+                source_repository: context.repo.owner + "/" + context.repo.repo,
+                task_goal: process.env.TASK_GOAL,
+                task_domain: process.env.TASK_DOMAIN,
+                deliverable_format: process.env.OUTPUT_FORMAT,
+                source_run_url: process.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId
+              }
+            });
+            core.summary.addHeading("Task dispatched")
+              .addText("Target: " + process.env.TARGET_REPOSITORY)
+              .addText("Dispatch acceptance is not proof that the target task completed.")
+              .write();
