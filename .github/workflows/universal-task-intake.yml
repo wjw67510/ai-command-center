@@ -85,9 +85,9 @@ jobs:
               raise SystemExit(f"Invalid repository in project registry: {repository!r}")
           name = repository.split("/", 1)[1]
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"project_id={requested}\\n")
-              out.write(f"repository={repository}\\n")
-              out.write(f"repository_name={name}\\n")
+              out.write(f"project_id={requested}\n")
+              out.write(f"repository={repository}\n")
+              out.write(f"repository_name={name}\n")
           print(f"Resolved {requested} -> {repository}")
           PY
 
