@@ -7,6 +7,11 @@ on:
         description: "Describe the finished outcome you want"
         required: true
         type: string
+      project_id:
+        description: "Registered project to receive this task"
+        required: true
+        type: string
+        default: ai-command-center
       task_domain:
         description: "Choose a domain or let the coordinator classify it"
         required: true
@@ -44,12 +49,54 @@ on:
     types: [opened]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  execute-manual:
-    if: github.event_name == 'workflow_dispatch'
+  resolve-project:
+    runs-on: ubuntu-latest
+    outputs:
+      project_id: ${{ steps.lookup.outputs.project_id }}
+      target_repository: ${{ steps.lookup.outputs.repository }}
+      target_repository_name: ${{ steps.lookup.outputs.repository_name }}
+    steps:
+      - name: Check out project registry
+        uses: actions/checkout@v4
+      - name: Resolve and validate registered project
+        id: lookup
+        shell: bash
+        env:
+          REQUESTED_PROJECT_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'ai-command-center' }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          requested = os.environ["REQUESTED_PROJECT_ID"].strip()
+          registry = json.loads(Path("config/projects.json").read_text(encoding="utf-8"))
+          matches = [p for p in registry.get("projects", []) if p.get("id") == requested]
+          if len(matches) != 1:
+              raise SystemExit(f"Unknown or duplicate project ID: {requested}")
+          project = matches[0]
+          if project.get("status") not in {"active", "registered"}:
+              raise SystemExit(f"Project {requested} is not executable (status={project.get('status')}).")
+          repository = project.get("repository", "")
+          if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+              raise SystemExit(f"Invalid repository in project registry: {repository!r}")
+          name = repository.split("/", 1)[1]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"project_id={requested}\\n")
+              out.write(f"repository={repository}\\n")
+              out.write(f"repository_name={name}\\n")
+          print(f"Resolved {requested} -> {repository}")
+          PY
+
+  execute-local-project:
+    needs: resolve-project
+    if: github.event_name == 'workflow_dispatch' && needs.resolve-project.outputs.target_repository == github.repository
+    permissions:
+      contents: write
+      pull-requests: write
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
@@ -57,8 +104,89 @@ jobs:
       task_domain: ${{ inputs.task_domain }}
       deliverable_format: ${{ inputs.deliverable_format }}
 
-  execute-issue:
+  dispatch-remote-project:
+    needs: resolve-project
+    if: github.event_name == 'workflow_dispatch' && needs.resolve-project.outputs.target_repository != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require narrowly scoped GitHub App credentials
+        if: ${{ secrets.COMMAND_CENTER_APP_ID == '' || secrets.COMMAND_CENTER_APP_PRIVATE_KEY == '' }}
+        shell: bash
+        run: |
+          echo "::error::Cross-repository dispatch is blocked: configure COMMAND_CENTER_APP_ID and COMMAND_CENTER_APP_PRIVATE_KEY after installing a GitHub App only on the intended target repositories with Contents: write."
+          {
+            echo "## Blocked: cross-repository authorization missing"
+            echo "Target: ${{ needs.resolve-project.outputs.target_repository }}"
+            echo "No task was dispatched. No PAT or secret was created automatically."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Mint one-repository installation token
+        id: app-token
+        if: ${{ secrets.COMMAND_CENTER_APP_ID != '' && secrets.COMMAND_CENTER_APP_PRIVATE_KEY != '' }}
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.COMMAND_CENTER_APP_ID }}
+          private-key: ${{ secrets.COMMAND_CENTER_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ needs.resolve-project.outputs.target_repository_name }}
+          permission-contents: write
+      - name: Send bounded task event to target repository
+        if: ${{ steps.app-token.outputs.token != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${{ needs.resolve-project.outputs.target_repository }}
+          PROJECT_ID: ${{ needs.resolve-project.outputs.project_id }}
+          TASK_GOAL: ${{ inputs.task_goal }}
+          TASK_DOMAIN: ${{ inputs.task_domain }}
+          DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
+          ORIGIN_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          payload = {
+              "event_type": "ai-command-task",
+              "client_payload": {
+                  "project_id": os.environ["PROJECT_ID"],
+                  "task_goal": os.environ["TASK_GOAL"],
+                  "task_domain": os.environ["TASK_DOMAIN"],
+                  "deliverable_format": os.environ["DELIVERABLE_FORMAT"],
+                  "origin_repository": os.environ["GITHUB_REPOSITORY"],
+                  "origin_run_url": os.environ["ORIGIN_RUN_URL"]
+              }
+          }
+          with open("dispatch.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f)
+          PY
+          status="$(curl --silent --show-error --output response.txt --write-out "%{http_code}" \
+            --request POST \
+            --url "https://api.github.com/repos/${TARGET_REPOSITORY}/dispatches" \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --header "Content-Type: application/json" \
+            --data-binary @dispatch.json)"
+          if [ "$status" != "204" ]; then
+            echo "GitHub repository_dispatch failed with HTTP $status" >&2
+            cat response.txt >&2
+            exit 1
+          fi
+          {
+            echo "## Dispatch accepted by GitHub"
+            echo "- Project: ${PROJECT_ID}"
+            echo "- Target: ${TARGET_REPOSITORY}"
+            echo "- Event: ai-command-task"
+            echo "- This confirms event acceptance only; verify the target workflow run and its artifact before calling the task complete."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  execute-owner-issue:
     if: github.event_name == 'issues' && github.event.issue.user.login == 'wjw67510' && startsWith(github.event.issue.title, '[COMMAND]')
+    permissions:
+      contents: write
+      pull-requests: write
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
