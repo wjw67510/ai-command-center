@@ -8,33 +8,14 @@ on:
         required: true
         type: string
       project_id:
-        description: "Project to use, or automatic routing"
+        description: "Registered project ID, or auto-detect from the registry"
         required: true
-        type: choice
-        options:
-          - auto-detect
-          - ai-command-center
-          - solana-meme-ai-researcher
-          - rea-lab
+        type: string
         default: auto-detect
       task_domain:
-        description: "Choose a domain or let the coordinator classify it"
+        description: "Domain ID from config/capabilities.json, or auto-detect"
         required: true
-        type: choice
-        options:
-          - auto-detect
-          - software
-          - content
-          - image
-          - video_audio
-          - business
-          - data
-          - web_mobile
-          - security
-          - finance_crypto
-          - education
-          - automation
-          - iot_robotics
+        type: string
         default: auto-detect
       deliverable_format:
         description: "Preferred result format"
@@ -67,6 +48,7 @@ jobs:
       project_id: ${{ steps.route.outputs.project_id }}
       repository: ${{ steps.route.outputs.repository }}
       repository_name: ${{ steps.route.outputs.repository_name }}
+      repository_owner: ${{ steps.route.outputs.repository_owner }}
       dispatch_required: ${{ steps.route.outputs.dispatch_required }}
       task_goal: ${{ steps.task.outputs.goal }}
       task_domain: ${{ steps.task.outputs.domain }}
@@ -147,7 +129,7 @@ jobs:
         with:
           app-id: ${{ vars.CROSS_REPO_APP_ID }}
           private-key: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
-          owner: wjw67510
+          owner: ${{ needs.route.outputs.repository_owner }}
           repositories: ${{ needs.route.outputs.repository_name }}
           permission-contents: write
       - name: Send task to the target repository
