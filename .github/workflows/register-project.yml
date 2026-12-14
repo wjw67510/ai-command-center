@@ -19,6 +19,11 @@ on:
         description: "Comma-separated domain IDs from config/capabilities.json"
         required: true
         type: string
+      routing_keywords:
+        description: "Optional comma-separated phrases that should route natural-language tasks to this project"
+        required: false
+        type: string
+        default: ""
       constraints:
         description: "Optional comma-separated safety or budget constraints"
         required: false
@@ -60,17 +65,18 @@ jobs:
           PURPOSE: ${{ inputs.purpose }}
           DOMAINS: ${{ inputs.domains }}
           CONSTRAINTS: ${{ inputs.constraints }}
+          ROUTING_KEYWORDS: ${{ inputs.routing_keywords }}
           DEFAULT_MODE: ${{ inputs.default_mode }}
         run: |
           set -euo pipefail
           [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           curl -fsSL -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$REPOSITORY" -o "${RUNNER_TEMP}/target-repository.json"
-          python - "$PROJECT_ID" "$REPOSITORY" "$PURPOSE" "$DOMAINS" "$CONSTRAINTS" "$DEFAULT_MODE" <<'PY'
+          python - "$PROJECT_ID" "$REPOSITORY" "$PURPOSE" "$DOMAINS" "$CONSTRAINTS" "$ROUTING_KEYWORDS" "$DEFAULT_MODE" <<'PY'
           import json, re, sys
           from pathlib import Path
 
-          project_id, repository, purpose, domains_raw, constraints_raw, default_mode = sys.argv[1:]
+          project_id, repository, purpose, domains_raw, constraints_raw, routing_raw, default_mode = sys.argv[1:]
           if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,63}", project_id):
               raise SystemExit("project_id must be lowercase letters, numbers, and hyphens.")
           if len(purpose.strip()) < 8:
@@ -93,11 +99,13 @@ jobs:
           if any(item["repository"].lower() == repository.lower() for item in registry["projects"]):
               raise SystemExit("repository is already registered.")
           constraints = [value.strip() for value in constraints_raw.split(",") if value.strip()]
+          routing_keywords = sorted({value.strip().lower() for value in routing_raw.split(",") if value.strip()})
           registry["projects"].append({
               "id": project_id,
               "repository": repository,
               "purpose": purpose.strip(),
               "domains": domains,
+              "routing_keywords": routing_keywords,
               "default_mode": default_mode,
               "status": "pending_onboarding",
               "constraints": constraints or ["free_and_open_source_first"]
