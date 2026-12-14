@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           test -n "$GOAL"
           case "$MODE" in
-            tests|rea-js-analysis|ai-agent|report) ;;
+            tests|rea-js-analysis|ai-agent|ai-agent-review|report) ;;
             *) echo "Unsupported task mode: $MODE" >&2; exit 2 ;;
           esac
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/config/projects.json -o "${RUNNER_TEMP}/projects.json"
@@ -81,7 +81,7 @@ jobs:
           echo "Use the project's own CI qualification workflow for this project."
           exit 2
       - name: Install local Ollama model runtime
-        if: inputs.mode == 'ai-agent'
+        if: inputs.mode == 'ai-agent' || inputs.mode == 'ai-agent-review'
         timeout-minutes: 18
         shell: bash
         run: |
@@ -96,13 +96,14 @@ jobs:
           ollama pull qwen2.5-coder:3b
           python -m pip install --disable-pip-version-check aider-chat
       - name: Run free local AI task agent
-        if: inputs.mode == 'ai-agent'
+        if: inputs.mode == 'ai-agent' || inputs.mode == 'ai-agent-review'
         timeout-minutes: 20
         shell: bash
         env:
           TASK_GOAL: ${{ inputs.task_goal }}
           TASK_DOMAIN: ${{ inputs.task_domain }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
+          TASK_MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           cat > "${RUNNER_TEMP}/agent-task.md" <<'PROMPT'
@@ -113,6 +114,7 @@ jobs:
           billing, or repository permissions. Never add paid APIs, API keys, or paid services.
           Never weaken security checks, tests, or safety gates. Do not run destructive commands.
           Do not claim tests or external actions occurred unless they actually did.
+          If TASK_MODE is ai-agent-review, this is STRICT READ-ONLY review: do not edit, create, delete, rename, or format any repository file; inspect only and write findings to stdout.
           Keep the work bounded, coherent, and verifiable. If the requested capability is unavailable
           in this runner (for example actual image/video rendering, social publishing, browser/device
           control, or external account access), do NOT pretend to perform it. Instead create the best
@@ -144,6 +146,10 @@ jobs:
             attempt=$((attempt + 1))
             sleep 3
           done
+          if [ "$TASK_MODE" = "ai-agent-review" ] && [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Read-only review agent modified repository files; refusing to publish or accept this review."
+            exit 4
+          fi
           git diff --check
           git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
@@ -184,7 +190,7 @@ jobs:
             --title "$title" \
             --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging."
       - name: Upload AI agent patch and deliverables
-        if: always() && inputs.mode == 'ai-agent'
+        if: always() && (inputs.mode == 'ai-agent' || inputs.mode == 'ai-agent-review')
         uses: actions/upload-artifact@v4
         with:
           name: ai-agent-deliverables
