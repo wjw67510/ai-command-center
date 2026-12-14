@@ -21,7 +21,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(project["id"], "rea-lab")
 
     def test_crypto_domain_routes_to_solana(self):
-        project, _ = choose_project("check the candidate", "auto-detect", "finance_crypto", self.registry)
+        project, _ = choose_project("Find very early Solana tokens", "auto-detect", "finance_crypto", self.registry)
         self.assertEqual(project["id"], "solana-meme-ai-researcher")
 
     def test_reverse_engineering_routes_to_rea(self):
