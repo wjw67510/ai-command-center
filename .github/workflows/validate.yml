@@ -47,3 +47,5 @@ jobs:
           assert schema["properties"]["domain"]["enum"]
           print(f"Validated {len(projects)} projects, {len(domain_ids)} work domains, and {len(adapter_ids)} adapters.")
           PY
+      - name: Test deterministic project routing
+        run: python -m unittest discover -s tests -v
