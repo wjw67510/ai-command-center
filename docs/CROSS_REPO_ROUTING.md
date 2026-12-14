@@ -31,7 +31,7 @@ The workflow mints an expiring installation token limited to the selected target
 
 ## Target caller behavior
 
-The target caller accepts only events whose payload identifies `wjw67510/ai-command-center` as the source and contains a non-empty task goal. The reusable executor independently checks that the destination is registered and `active`/`registered` before running.
+The target caller accepts only events whose payload identifies `wjw67510/ai-command-center` as the source and contains a non-empty task goal and unique task ID. The target run name includes that ID so the coordinator can correlate the exact run. The reusable executor independently checks that the destination is registered and `active`/`registered` before running.
 
 GitHub allows public reusable workflows when the destination repository's Actions policy permits them. If a repository blocks public reusable workflows, its owner must review that policy; the coordinator does not change repository settings.
 
