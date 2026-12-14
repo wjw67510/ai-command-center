@@ -8,7 +8,7 @@ A free-first, extensible coordinator for projects and work across many domains. 
 - `wjw67510/wjw67510-rea-lab` — authorized web, Android, Electron, and native application analysis.
 
 ## One-command task entry
-Open **Actions → AI Command Center - Universal Task Intake → Run workflow**. Enter the outcome, select a registered `project_id`, choose a domain or auto-detect, and submit. The coordinator validates the project registry:
+Open **Actions → AI Command Center - Universal Task Intake → Run workflow**. Enter only the outcome you want. Project selection defaults to natural-language auto-detection using each project's routing hints, with an optional exact project ID override:
 - Tasks for this repository run through the local bounded executor.
 - Tasks for another registered repository are sent as a `repository_dispatch` event only when the least-privilege GitHub App credentials are configured and the target repository has installed the receiver workflow.
 - An accepted dispatch is not a completed task; verify the target workflow run, artifact, and resulting review PR.
