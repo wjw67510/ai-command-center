@@ -14,7 +14,7 @@ The routed-task receiver event is installed on the default branches of:
 
 New projects still need the receiver workflow installed in their own default branch.
 
-## One-time authorization required
+## ChatGPT command path (no custom App secret required)\n\nThe connected GitHub integration is authenticated as `wjw67510`. For a command issued in ChatGPT, the assistant can resolve the target project from the registry and create an owner-authored issue titled `[COMMAND] ...` directly in that target repository. The target receiver accepts only issues authored by `wjw67510` with this prefix, runs the bounded local agent, and uses the issue number in its Actions run name. The assistant can then inspect the target run, artifact, and review PR through the connected GitHub integration. This is the preferred path for one-message commands from ChatGPT; it does not require the custom cross-repository App credentials below.\n\n## One-time authorization required for Actions-only central dispatch
 
 GitHub's default `GITHUB_TOKEN` is repository-scoped and cannot dispatch into other repositories. The central workflow supports a short-lived GitHub App installation token, scoped to the single selected target repository for each task.
 
@@ -31,7 +31,7 @@ The workflow mints an expiring installation token limited to the selected target
 
 ## Target caller behavior
 
-The target caller accepts only events whose payload identifies `wjw67510/ai-command-center` as the source and contains a non-empty task goal and unique task ID. The target run name includes that ID so the coordinator can correlate the exact run. The reusable executor independently checks that the destination is registered and `active`/`registered` before running.
+The target caller accepts only events whose payload identifies `wjw67510/ai-command-center` as the source and contains a non-empty task goal and unique task ID. The target run name includes that ID so the coordinator can correlate the exact run. The separate ChatGPT command path accepts only owner-authored `[COMMAND]` issues. The reusable executor independently checks that the destination is registered and `active`/`registered` before running.
 
 GitHub allows public reusable workflows when the destination repository's Actions policy permits them. If a repository blocks public reusable workflows, its owner must review that policy; the coordinator does not change repository settings.
 
