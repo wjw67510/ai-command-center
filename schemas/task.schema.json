@@ -1,22 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/wjw67510/ai-command-center/schemas/task.schema.json",
-  "title": "AI Command Center Task",
+  "title": "Universal AI Command Center Task",
   "type": "object",
-  "required": ["task_id", "goal", "project", "status", "created_at", "acceptance_criteria"],
+  "required": ["task_id", "goal", "project", "domain", "status", "created_at", "acceptance_criteria"],
   "additionalProperties": false,
   "properties": {
     "task_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{5,63}$" },
     "goal": { "type": "string", "minLength": 8 },
-    "project": { "type": "string", "enum": ["ai-command-center", "solana-meme-ai-researcher", "rea-lab", "cross-project"] },
-    "status": { "type": "string", "enum": ["queued", "planning", "running", "blocked", "review", "completed", "failed"] },
+    "project": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$", "description": "Registered project ID or cross-project." },
+    "domain": { "type": "string", "enum": ["software", "content", "image", "video_audio", "business", "data", "web_mobile", "security", "finance_crypto", "education", "automation", "iot_robotics", "cross_domain"] },
+    "status": { "type": "string", "enum": ["queued", "planning", "running", "blocked", "approval_required", "review", "completed", "failed"] },
     "created_at": { "type": "string", "format": "date-time" },
     "acceptance_criteria": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+    "deliverables": { "type": "array", "items": { "type": "string" }, "default": [] },
     "constraints": { "type": "array", "items": { "type": "string" }, "default": [] },
     "execution_plan": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "required_adapters": { "type": "array", "items": { "type": "string" }, "default": [] },
     "evidence": { "type": "array", "items": { "type": "string", "format": "uri" }, "default": [] },
     "result_summary": { "type": "string" },
     "blockers": { "type": "array", "items": { "type": "string" }, "default": [] },
-    "requires_user_approval": { "type": "boolean", "default": false }
+    "requires_user_approval": { "type": "boolean", "default": false },
+    "approval_reason": { "type": "string" }
   }
 }

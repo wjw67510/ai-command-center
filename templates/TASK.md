@@ -1,33 +1,41 @@
 # Task: <short outcome>
 
 - **Task ID:** `TASK-YYYYMMDD-001`
-- **Project:** `solana-meme-ai-researcher | rea-lab | cross-project`
-- **Status:** `queued`
+- **Project:** `<registered-project-id | auto-route>`
+- **Domain:** `<domain-id>`
+- **Status:** `queued | planning | running | blocked | approval_required | review | completed | failed`
 - **Created:** `YYYY-MM-DDTHH:MM:SSZ`
 
 ## Goal
 Describe the desired end result, not implementation steps.
 
-## Acceptance criteria
-- [ ] Observable result 1
-- [ ] Tests or independent verification pass
-- [ ] Evidence links are attached
-- [ ] Final report states remaining limitations
+## Deliverable
+- Type:
+- Format:
+- Destination:
+- Quality bar:
 
-## Constraints
+## Acceptance criteria
+- [ ] Requested output exists and opens.
+- [ ] Relevant tests, fact checks, or independent verification pass.
+- [ ] Evidence links and source attribution are attached where relevant.
+- [ ] Final report states actual limitations and user actions.
+
+## Constraints and approvals
 - Free/open-source first; no paid API, subscription, or prepaid credits without explicit approval.
-- Do not claim a change, scan, test, merge, or notification succeeded without evidence.
-- Keep user-facing updates outcome-only.
+- External publishing, messages, spending, trading, production deployment, destructive changes, and new permissions/secrets require explicit approval.
+- Do not claim an adapter, account, test, scan, or delivery succeeded without evidence.
 
 ## Execution plan
-To be filled by the coordinator.
+Coordinator fills in domains, dependencies, adapters, and acceptance checks.
 
 ## Evidence
-- PR:
+- Pull request:
 - Workflow run:
-- Test/report artifact:
+- Artifact:
+- External delivery proof:
 
 ## Final result
 - Completed:
-- Not completed:
+- Not completed / blocked:
 - User action required:

@@ -15,26 +15,33 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Validate JSON configuration and schema
+      - name: Validate registry, capabilities, schema, and onboarding contract
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
           registry = json.loads(Path("config/projects.json").read_text())
+          capabilities = json.loads(Path("config/capabilities.json").read_text())
           schema = json.loads(Path("schemas/task.schema.json").read_text())
-          assert registry["schema_version"] == 1
+          assert registry["schema_version"] == capabilities["schema_version"] == 1
           projects = registry["projects"]
           ids = [p["id"] for p in projects]
           repositories = [p["repository"] for p in projects]
+          domain_ids = {d["id"] for d in capabilities["domains"]}
           assert len(ids) == len(set(ids)), "duplicate project IDs"
           assert len(repositories) == len(set(repositories)), "duplicate repositories"
           assert {"ai-command-center", "solana-meme-ai-researcher", "rea-lab"}.issubset(set(ids))
           for project in projects:
               assert project["id"] and project["repository"] and project["purpose"]
               assert project["constraints"], f"missing constraints: {project['id']}"
+              assert project["domains"] and set(project["domains"]).issubset(domain_ids), f"invalid domains: {project['id']}"
+          adapter_ids = [a["id"] for a in capabilities["adapters"]]
+          assert len(adapter_ids) == len(set(adapter_ids)), "duplicate adapter IDs"
+          allowed_states = {"implemented", "scaffold_only", "not_connected"}
+          assert all(a["status"] in allowed_states for a in capabilities["adapters"])
           assert schema["type"] == "object"
-          assert "task_id" in schema["required"]
-          assert set(ids).issubset(set(schema["properties"]["project"]["enum"]))
-          print(f"Validated {len(projects)} registered projects and task schema.")
+          assert {"task_id", "goal", "project", "domain", "status", "created_at", "acceptance_criteria"}.issubset(set(schema["required"]))
+          assert schema["properties"]["domain"]["enum"]
+          print(f"Validated {len(projects)} projects, {len(domain_ids)} work domains, and {len(adapter_ids)} adapters.")
           PY
