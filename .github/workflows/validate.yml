@@ -38,6 +38,8 @@ jobs:
               assert project["constraints"], f"missing constraints: {project['id']}"
               assert project["domains"] and set(project["domains"]).issubset(domain_ids), f"invalid domains: {project['id']}"
               assert project.get("status") in allowed_project_states, f"invalid status: {project['id']}"
+              assert isinstance(project.get("routing_keywords", []), list), f"routing_keywords must be a list: {project['id']}"
+              assert all(isinstance(k, str) and k.strip() for k in project.get("routing_keywords", [])), f"invalid routing keyword: {project['id']}"
           adapter_ids = [a["id"] for a in capabilities["adapters"]]
           assert len(adapter_ids) == len(set(adapter_ids)), "duplicate adapter IDs"
           allowed_states = {"implemented", "scaffold_only", "not_connected"}
@@ -47,7 +49,8 @@ jobs:
 
           intake = Path(".github/workflows/universal-task-intake.yml").read_text()
           receiver = Path("templates/project-task-template.yml").read_text()
-          assert "project_id:" in intake, "manual intake must select a project"
+          assert "project_id:" in intake, "manual intake must support project selection"
+          assert "auto-detect" in intake and "routing_keywords" in intake, "intake must support natural-language project auto-selection"
           assert "repository_dispatch" in intake and "ai-command-task" in intake, "central router must send the receiver event"
           assert "COMMAND_CENTER_APP_ID" in intake and "COMMAND_CENTER_APP_PRIVATE_KEY" in intake, "cross-repo credentials must be explicit"
           assert "permission-contents: write" in intake, "dispatch token must be limited to Contents write"
