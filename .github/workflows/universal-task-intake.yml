@@ -58,6 +58,7 @@ jobs:
       project_id: ${{ steps.lookup.outputs.project_id }}
       target_repository: ${{ steps.lookup.outputs.repository }}
       target_repository_name: ${{ steps.lookup.outputs.repository_name }}
+      target_repository_owner: ${{ steps.lookup.outputs.repository_owner }}
     steps:
       - name: Check out project registry
         uses: actions/checkout@v4
@@ -83,7 +84,7 @@ jobs:
           repository = project.get("repository", "")
           if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
               raise SystemExit(f"Invalid repository in project registry: {repository!r}")
-          name = repository.split("/", 1)[1]
+          owner, name = repository.split("/", 1)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"project_id={requested}\n")
               out.write(f"repository={repository}\n")
@@ -137,7 +138,7 @@ jobs:
         with:
           app-id: ${{ secrets.COMMAND_CENTER_APP_ID }}
           private-key: ${{ secrets.COMMAND_CENTER_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
+          owner: ${{ needs.resolve-project.outputs.target_repository_owner }}
           repositories: ${{ needs.resolve-project.outputs.target_repository_name }}
           permission-contents: write
       - name: Send bounded task event to target repository
