@@ -25,7 +25,8 @@
   "adapters": [
     {"id":"github_actions","status":"implemented","supports":["task_intake","registered_project_validation","bounded_local_coding_agent","ci_validation","review_pull_request","artifact_report"],"limitations":["event_driven_not_24_7","github_runner_limits_apply","agent_only_changes_current_calling_repository"]},
     {"id":"ollama_aider","status":"implemented","supports":["local_model_coding_and_text_artifacts"],"limitations":["small_model_quality_and_runtime_limits","not_an_image_or_video_generator"]},
-    {"id":"project_registry","status":"implemented","supports":["unlimited_registered_project_entries","repository_allowlist","project_constraints"],"limitations":["each_project_still_needs_a_workflow_caller_and_authorized_github_access"]},
+    {"id":"project_registry","status":"implemented","supports":["unlimited_registered_project_entries","repository_allowlist","project_constraints","registry_driven_keyword_and_domain_routing"],"limitations":["each_project_still_needs_a_workflow_caller_and_authorized_github_access"]},
+    {"id":"cross_repo_dispatch","status":"implemented","supports":["registered_project_selection","short_lived_github_app_token","single_target_repository_dispatch","target_side_reusable_executor_template"],"limitations":["requires_app_id_and_private_key_repository_settings","requires_target_receiver_workflow_on_default_branch","dispatch_acceptance_is_not_task_completion"]},
     {"id":"image_generation","status":"not_connected","supports":[],"limitations":["no_image_provider_credentials_or_execution_adapter_configured_in_repository"]},
     {"id":"video_audio_generation","status":"not_connected","supports":[],"limitations":["no_media_provider_credentials_or_execution_adapter_configured_in_repository"]},
     {"id":"social_publishing","status":"not_connected","supports":[],"limitations":["official_platform_auth_and_publishing_permissions_required"]},
