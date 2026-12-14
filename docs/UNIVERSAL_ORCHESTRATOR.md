@@ -14,13 +14,13 @@ One natural-language request enters one coordinator. The coordinator classifies 
 8. Deliver: return artifacts, destination, evidence, actual limitations, and any required user action.
 
 ## Project onboarding contract
-Each project has a unique ID, exact owner/repository, purpose, supported domains, routing domains/keywords, constraints, and status. New projects can be selected by their registry ID or discovered through registry keywords; adding a project no longer requires editing a hard-coded workflow choice list. A project is executable only when its status is `registered` or `active` and its target receiver workflow and authorization are in place.
+Each project has a unique ID, exact owner/repository, purpose, supported domains, routing domains/keywords, constraints, and status. New projects can be selected by their registry ID or discovered through registry keywords. A project is executable only when its status is `registered` or `active`, and its receiver workflow and authorization are in place.
 
 ## Adapter contract
 An adapter declares domains, capabilities, permissions, cost class, inputs, outputs, side effects, approval requirements, timeout/retry policy, health check, and evidence format. Missing credentials or runtime support means `blocked`, not success.
 
 ## Current implementation truth
 - Implemented in code: GitHub Actions intake, registry-driven routing, optional single-target GitHub App dispatch, destination receiver template, bounded Ollama/Aider coding and text-task execution, CI validation, review PRs, and report artifacts.
-- Cross-project execution is not yet end-to-end verified: the GitHub App ID/private key must be configured in the coordinator, and each destination must have the matching receiver workflow on its default branch. A dispatch acceptance is not completion evidence.
+- Installed: routed-task receiver workflows on the default branches of `wjw67510/solana-meme-ai-researcher` and `wjw67510/wjw67510-rea-lab`.
+- Still blocked pending one-time authorization: configure the GitHub App ID/private key in the coordinator and run a harmless end-to-end dispatch test. Dispatch acceptance alone is not completion evidence.
 - Not implemented in the repository runtime: persistent 24/7 workers, browser/phone/device control, actual image/video/audio rendering, social account publishing, and external analytics ingestion.
-- These are explicit adapter gaps, not features to claim as complete.
