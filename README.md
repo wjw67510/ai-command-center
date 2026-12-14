@@ -8,21 +8,20 @@ A free-first, extensible coordinator for projects and work across many domains. 
 - `wjw67510/wjw67510-rea-lab` — authorized web, Android, Electron, and native application analysis.
 
 ## One-command task intake
-Open **Actions → AI Command Center - Universal Task Intake → Run workflow**. Describe the desired outcome, optionally select a project, or leave project routing automatic. The router uses the live project registry and task wording. You can also create an owner-authored `[COMMAND]` issue.
+Open **Actions → AI Command Center - Universal Task Intake → Run workflow**. Describe the desired outcome and leave project/domain on auto-detect. The router uses registry-defined keywords and specialist domains. You can also enter an exact registered project ID when you want to override automatic routing.
 
 - General work stays in the coordinator.
 - Solana/meme-token research routes to the Solana research project.
 - Reverse engineering and supported security-analysis tasks route to REA Lab.
-- Explicit project selection takes precedence.
+- New projects can add routing keywords/domains during self-service registration; no hard-coded project dropdown update is required.
 
 ## Current execution
 The central repository uses a bounded local Ollama + Qwen2.5-Coder 3B + Aider agent on a temporary GitHub-hosted runner. The executor works in the calling repository, uploads artifacts, and creates review-required PRs when there are changes. It does not auto-merge.
 
-Cross-repository routing is implemented with a short-lived GitHub App installation token scoped to the selected target. The Solana and REA repositories still need the routed-task receiver event added to their existing caller workflows, and the one-time App settings must be configured before end-to-end dispatch is available. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md). Dispatch acceptance is not completion evidence.
+The routed-task receiver workflows are now installed on the default branches of the Solana research and REA Lab repositories. Cross-repository dispatch still needs one-time GitHub App authorization: install the App on only the intended target repositories with Contents read/write, then configure `CROSS_REPO_APP_ID` and `CROSS_REPO_APP_PRIVATE_KEY` in this coordinator. Until that setup is verified, remote tasks are blocked rather than silently treated as completed. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md).
 
 ## Genuine limitations
-- A one-time GitHub App installation and two repository settings are required for cross-repository dispatch; code cannot create its own authorization.
-- Target caller workflows must be installed in the target repositories.
+- Cross-repository dispatch is not end-to-end verified until the GitHub App settings are configured and a harmless routed test produces a target Actions run and artifact.
 - GitHub-hosted runners are temporary jobs, not a 24/7 daemon.
 - Browser/phone/device control, actual image/video/audio rendering, platform publishing, and analytics are not connected to the repository runtime yet.
 - Free/open-source code does not guarantee free compute, model availability, platform API access, or hosting.
