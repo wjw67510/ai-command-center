@@ -80,17 +80,22 @@ jobs:
         run: |
           echo "Use the project's own CI qualification workflow for this project."
           exit 2
-      - name: Install local Ollama model runtime
+      - name: Select local model from the central shared action
         id: ollama-model
+        if: inputs.mode == 'ai-agent'
+        uses: wjw67510/ai-command-center/.github/actions/select-model@fix/shared-model-selector-action
+        with:
+          task_domain: ${{ inputs.task_domain }}
+          task_goal: ${{ inputs.task_goal }}
+      - name: Install local Ollama model runtime
         if: inputs.mode == 'ai-agent'
         timeout-minutes: 18
         shell: bash
         env:
-          TASK_DOMAIN: ${{ inputs.task_domain }}
-          TASK_GOAL: ${{ inputs.task_goal }}
+          MODEL: ${{ steps.ollama-model.outputs.model }}
         run: |
           set -euo pipefail
-          python scripts/select_model.py --domain "$TASK_DOMAIN" --goal "$TASK_GOAL" >> "$GITHUB_OUTPUT"
+          test -n "$MODEL"
           curl -fsSL https://ollama.com/install.sh | sh
           nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
           for attempt in $(seq 1 30); do
@@ -98,7 +103,7 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull "$model"
+          ollama pull "$MODEL"
           python -m pip install --disable-pip-version-check aider-chat
       - name: Run free local AI task agent
         if: inputs.mode == 'ai-agent'
