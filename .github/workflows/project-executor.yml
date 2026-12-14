@@ -90,19 +90,7 @@ jobs:
           TASK_GOAL: ${{ inputs.task_goal }}
         run: |
           set -euo pipefail
-          case "$TASK_DOMAIN" in
-            software|web_mobile|security)
-              model="qwen2.5-coder:3b"
-              ;;
-            *)
-              if printf '%s' "$TASK_GOAL" | grep -Eiq '(^|[^[:alnum:]])(code|coding|bug|debug|implement|refactor|apk|electron|逆向|反编译|代码|编程|修复|开发)([^[:alnum:]]|$)'; then
-                model="qwen2.5-coder:3b"
-              else
-                model="qwen2.5:3b"
-              fi
-              ;;
-          esac
-          echo "model=$model" >> "$GITHUB_OUTPUT"
+          python scripts/select_model.py --domain "$TASK_DOMAIN" --goal "$TASK_GOAL" >> "$GITHUB_OUTPUT"
           curl -fsSL https://ollama.com/install.sh | sh
           nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
           for attempt in $(seq 1 30); do
