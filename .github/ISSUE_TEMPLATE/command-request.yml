@@ -1,29 +1,54 @@
 name: "AI Command Center task"
-description: "Record a desired outcome for the central coordinator"
+description: "Describe the result you want; the coordinator classifies and routes it."
 title: "[COMMAND] "
 body:
-  - type: dropdown
+  - type: input
     id: project
     attributes:
-      label: Project
+      label: Target project or repository
+      description: "Optional. Use a registered project ID or exact owner/repository. Leave blank for automatic routing."
+      placeholder: "ai-command-center or owner/repository"
+    validations:
+      required: false
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Work domain
       options:
-        - solana-meme-ai-researcher
-        - wjw67510-rea-lab
-        - cross-project
+        - auto-detect
+        - software
+        - content
+        - image
+        - video_audio
+        - business
+        - data
+        - web_mobile
+        - security
+        - finance_crypto
+        - education
+        - automation
+        - iot_robotics
     validations:
       required: true
   - type: textarea
     id: goal
     attributes:
       label: Desired result
-      description: Describe what should be true when the task is finished. No code instructions needed.
+      description: "Describe the finished result. The coordinator decides the implementation."
       placeholder: "I want..."
     validations:
       required: true
   - type: textarea
+    id: output
+    attributes:
+      label: Expected deliverable
+      description: "For example: article, image brief, video, APK analysis, report, code change, spreadsheet."
+    validations:
+      required: false
+  - type: textarea
     id: constraints
     attributes:
       label: Constraints
-      description: Optional constraints. Free/open-source first; no paid services without explicit approval.
+      description: "Free/open-source first; no paid services, publishing, spending, trading, or destructive actions without approval."
     validations:
       required: false
