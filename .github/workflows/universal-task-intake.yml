@@ -8,10 +8,10 @@ on:
         required: true
         type: string
       project_id:
-        description: "Registered project to receive this task"
+        description: "Auto-detect the best registered project, or enter an exact project ID"
         required: true
         type: string
-        default: ai-command-center
+        default: auto-detect
       task_domain:
         description: "Choose a domain or let the coordinator classify it"
         required: true
@@ -59,6 +59,7 @@ jobs:
       target_repository: ${{ steps.lookup.outputs.repository }}
       target_repository_name: ${{ steps.lookup.outputs.repository_name }}
       target_repository_owner: ${{ steps.lookup.outputs.repository_owner }}
+      selected_by: ${{ steps.lookup.outputs.selected_by }}
     steps:
       - name: Check out project registry
         uses: actions/checkout@v4
@@ -66,7 +67,9 @@ jobs:
         id: lookup
         shell: bash
         env:
-          REQUESTED_PROJECT_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'ai-command-center' }}
+          REQUESTED_PROJECT_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.project_id || 'auto-detect' }}
+          TASK_GOAL: ${{ github.event_name == 'workflow_dispatch' && inputs.task_goal || github.event.issue.body || '' }}
+          TASK_DOMAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.task_domain || 'auto-detect' }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -74,11 +77,42 @@ jobs:
           from pathlib import Path
 
           requested = os.environ["REQUESTED_PROJECT_ID"].strip()
+          goal = os.environ.get("TASK_GOAL", "").casefold()
+          domain = os.environ.get("TASK_DOMAIN", "auto-detect")
           registry = json.loads(Path("config/projects.json").read_text(encoding="utf-8"))
-          matches = [p for p in registry.get("projects", []) if p.get("id") == requested]
-          if len(matches) != 1:
-              raise SystemExit(f"Unknown or duplicate project ID: {requested}")
-          project = matches[0]
+          projects = registry.get("projects", [])
+          selected_by = "explicit"
+          if requested in {"", "auto-detect"}:
+              ranked = []
+              for item in projects:
+                  if item.get("status") not in {"active", "registered"}:
+                      continue
+                  score = sum(1 for keyword in item.get("routing_keywords", []) if keyword.casefold() in goal)
+                  if score:
+                      ranked.append((score, item))
+              ranked.sort(key=lambda pair: pair[0], reverse=True)
+              if ranked and (len(ranked) == 1 or ranked[0][0] > ranked[1][0]):
+                  project = ranked[0][1]
+                  selected_by = "keyword"
+              else:
+                  specialists = [p for p in projects if p.get("id") != "ai-command-center"
+                                 and p.get("status") in {"active", "registered"}
+                                 and domain != "auto-detect" and domain in p.get("domains", [])]
+                  if len(specialists) == 1:
+                      project = specialists[0]
+                      selected_by = "domain"
+                  else:
+                      defaults = [p for p in projects if p.get("id") == "ai-command-center"]
+                      if len(defaults) != 1:
+                          raise SystemExit("No unique default coordinator project is registered.")
+                      project = defaults[0]
+                      selected_by = "default"
+          else:
+              matches = [p for p in projects if p.get("id") == requested]
+              if len(matches) != 1:
+                  raise SystemExit(f"Unknown or duplicate project ID: {requested}")
+              project = matches[0]
+          requested = project["id"]
           if project.get("status") not in {"active", "registered"}:
               raise SystemExit(f"Project {requested} is not executable (status={project.get('status')}).")
           repository = project.get("repository", "")
@@ -90,7 +124,8 @@ jobs:
               out.write(f"repository={repository}\n")
               out.write(f"repository_name={name}\n")
               out.write(f"repository_owner={owner}\n")
-          print(f"Resolved {requested} -> {repository}")
+              out.write(f"selected_by={selected_by}\n")
+          print(f"Resolved {requested} -> {repository} (selection={selected_by})")
           PY
 
   execute-local-project:
@@ -127,6 +162,7 @@ jobs:
             {
               echo "## Blocked: cross-repository authorization missing"
               echo "- Target: $TARGET_REPOSITORY"
+            echo "- Selection: ${{ needs.resolve-project.outputs.selected_by }}"
               echo "- No task was dispatched. No PAT or secret was created automatically."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -187,6 +223,7 @@ jobs:
           {
             echo "## Dispatch accepted by GitHub"
             echo "- Project: ${PROJECT_ID}"
+            echo "- Selection: ${{ needs.resolve-project.outputs.selected_by }}"
             echo "- Target: ${TARGET_REPOSITORY}"
             echo "- Event: ai-command-task"
             echo "- This confirms event acceptance only; verify the target workflow run and its artifact before calling the task complete."
