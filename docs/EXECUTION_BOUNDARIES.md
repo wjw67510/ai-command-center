@@ -11,7 +11,7 @@
 ## What it cannot honestly claim yet
 - It is not a hosted autonomous AI agent and cannot automatically read every new ChatGPT message.
 - The included small local models are free/open-weight, but CPU runtime, quality, and context limits apply; open-source orchestration code does not make hosting or compute unlimited.
-- Cross-repository execution is not end-to-end verified until the GitHub App is installed on the selected targets, the coordinator App ID/private key settings are configured, and a harmless routed task produces target-run evidence.
+- Cross-repository execution is not end-to-end verified until the GitHub App is installed on selected targets with Contents write and Actions read, the coordinator App ID/private key settings are configured, and a harmless routed task produces target-run evidence.
 - A successful dispatch request proves only event acceptance, not that the target task ran or completed.
 - GitHub-hosted runners are temporary jobs, not persistent 24/7 services.
 - Actual image/video/audio rendering, social publishing, browser/device control, and external analytics are not connected to the repository runtime.
