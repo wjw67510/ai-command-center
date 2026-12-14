@@ -18,7 +18,7 @@ Open **Actions → AI Command Center - Universal Task Intake → Run workflow**.
 ## Current execution
 The central repository uses a bounded local Ollama + Qwen2.5-Coder 3B + Aider agent on a temporary GitHub-hosted runner. The executor works in the calling repository, uploads artifacts, and creates review-required PRs when there are changes. It does not auto-merge.
 
-Cross-repository dispatch uses an optional GitHub App installation token scoped to one target repository. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md). Each destination must have the caller workflow installed on its default branch. Dispatch acceptance is not completion evidence.
+Cross-repository routing is implemented with a short-lived GitHub App installation token scoped to the selected target. The Solana and REA repositories still need the routed-task receiver event added to their existing caller workflows, and the one-time App settings must be configured before end-to-end dispatch is available. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md). Dispatch acceptance is not completion evidence.
 
 ## Genuine limitations
 - A one-time GitHub App installation and two repository settings are required for cross-repository dispatch; code cannot create its own authorization.
