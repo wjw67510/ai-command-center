@@ -106,9 +106,20 @@ jobs:
           USER TASK:
           PROMPT
           printf '%s\n' "$TASK_GOAL" >> "${RUNNER_TEMP}/agent-task.md"
-          aider --model ollama_chat/qwen2.5-coder:3b \
-            --message-file "${RUNNER_TEMP}/agent-task.md" \
-            --yes --no-auto-commits --no-check-update --no-show-model-warnings
+          attempt=1
+          while [ "$attempt" -le 2 ]; do
+            if aider --model ollama_chat/qwen2.5-coder:3b \
+              --message-file "${RUNNER_TEMP}/agent-task.md" \
+              --yes --no-auto-commits --no-check-update --no-show-model-warnings; then
+              break
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              echo "Local AI agent failed after two bounded attempts." >&2
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            sleep 3
+          done
           git diff --check
           git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
