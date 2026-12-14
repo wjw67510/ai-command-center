@@ -81,11 +81,28 @@ jobs:
           echo "Use the project's own CI qualification workflow for this project."
           exit 2
       - name: Install local Ollama model runtime
+        id: ollama-model
         if: inputs.mode == 'ai-agent'
         timeout-minutes: 18
         shell: bash
+        env:
+          TASK_DOMAIN: ${{ inputs.task_domain }}
+          TASK_GOAL: ${{ inputs.task_goal }}
         run: |
           set -euo pipefail
+          case "$TASK_DOMAIN" in
+            software|web_mobile|security)
+              model="qwen2.5-coder:3b"
+              ;;
+            *)
+              if printf '%s' "$TASK_GOAL" | grep -Eiq '(^|[^[:alnum:]])(code|coding|bug|debug|implement|refactor|apk|electron|逆向|反编译|代码|编程|修复|开发)([^[:alnum:]]|$)'; then
+                model="qwen2.5-coder:3b"
+              else
+                model="qwen2.5:3b"
+              fi
+              ;;
+          esac
+          echo "model=$model" >> "$GITHUB_OUTPUT"
           curl -fsSL https://ollama.com/install.sh | sh
           nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
           for attempt in $(seq 1 30); do
@@ -93,7 +110,7 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen2.5-coder:3b
+          ollama pull "$model"
           python -m pip install --disable-pip-version-check aider-chat
       - name: Run free local AI task agent
         if: inputs.mode == 'ai-agent'
@@ -103,6 +120,7 @@ jobs:
           TASK_GOAL: ${{ inputs.task_goal }}
           TASK_DOMAIN: ${{ inputs.task_domain }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
+          MODEL: ${{ steps.ollama-model.outputs.model }}
         run: |
           set -euo pipefail
           cat > "${RUNNER_TEMP}/agent-task.md" <<'PROMPT'
@@ -132,7 +150,7 @@ jobs:
           } >> "${RUNNER_TEMP}/agent-task.md"
           attempt=1
           while [ "$attempt" -le 2 ]; do
-            if aider --model ollama_chat/qwen2.5-coder:3b \
+            if aider --model "ollama_chat/$MODEL" \
               --message-file "${RUNNER_TEMP}/agent-task.md" \
               --yes --no-auto-commits --no-check-update --no-show-model-warnings; then
               break
@@ -227,6 +245,7 @@ jobs:
           TASK_MODE: ${{ inputs.mode }}
           TASK_DOMAIN: ${{ inputs.task_domain }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
+          MODEL_USED: ${{ steps.ollama-model.outputs.model }}
           UPSTREAM_RESULT: ${{ inputs.upstream_result }}
         run: |
           set -euo pipefail
@@ -240,6 +259,7 @@ jobs:
             echo "- Requested mode: ${TASK_MODE}"
             echo "- Domain: ${TASK_DOMAIN}"
             echo "- Preferred output: ${DELIVERABLE_FORMAT}"
+            echo "- Local model: ${MODEL_USED:-not-used}"
             echo "- Task: ${TASK_GOAL}"
             echo "- Executor job result: ${{ job.status }}"
             echo "- Upstream qualification result: ${UPSTREAM_RESULT}"
