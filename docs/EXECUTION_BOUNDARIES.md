@@ -9,10 +9,10 @@
 - It is not a hosted autonomous AI agent.
 - It cannot automatically read every new ChatGPT message.
 - It cannot invoke a model for free merely because the orchestration code is open source.
-- It cannot dispatch into private or other repositories without an authorized credential or GitHub App installation with suitable permissions.
+- It cannot dispatch into private or other repositories without an authorized credential or GitHub App installation with suitable permissions.\n- GitHub-hosted runners are temporary jobs, not persistent 24/7 services.
 - REA analysis is only available for target types and tools actually installed on the selected runner.
 
-## Approval gates
+The AI editing step runs without persisted checkout credentials. The PR-publishing step receives the repository token only after the edit is complete. Agent-generated patches are rejected if they touch workflow/action definitions or contain common private-key/token signatures.\n\n## Approval gates
 Require explicit user approval before:
 - enabling paid services, paid models, or prepaid API credits;
 - adding secrets, tokens, or broad repository permissions;
