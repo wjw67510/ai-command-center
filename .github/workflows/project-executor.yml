@@ -154,7 +154,7 @@ jobs:
           git switch -c "$branch"
           git commit -m "AI agent: automated task update"
           git push origin "$branch"
-          title="AI agent task: ${TASK_GOAL:0: sixty}"
+          title="AI agent task: ${TASK_GOAL:0:60}"
           title="${title:0:120}"
           gh pr create --repo "$GITHUB_REPOSITORY" --base "$GITHUB_REF_NAME" --head "$branch" \
             --title "$title" \
