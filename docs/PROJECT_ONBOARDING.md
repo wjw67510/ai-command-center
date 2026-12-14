@@ -21,6 +21,7 @@ Add one unique project record to `config/projects.json`:
 - `default_mode`: an executor mode supported by the installed receiver.
 - `status`: `pending_onboarding` until verified; then `registered`.
 - `constraints`: safety, budget, and scope limits.
+- `routing_keywords` (optional): phrases that should route natural-language tasks to this project; use distinctive terms and avoid generic words.
 
 ## Permission and evidence boundaries
 Registration does not install workflows, grant repository permissions, connect external accounts, or make private repositories accessible. The App needs only the target repository's Contents: write permission to send `repository_dispatch`. The receiver uses its own target-repository `GITHUB_TOKEN` for local checkout and review-PR creation.
