@@ -6,7 +6,8 @@ One natural-language request enters one coordinator. The coordinator classifies 
 ## Core pipeline
 1. Intake: capture goal, project ID, domain, output format, and constraints.
 2. Resolve: look up the project in the central registry; only `active` or `registered` projects are executable.
-3. Route: execute locally when the selected project is the command-center repository; otherwise send a bounded `repository_dispatch` event using a short-lived GitHub App installation token scoped to that one target repository.
+3. Auto-select: rank registered projects by explicit `routing_keywords`; when no unique keyword winner exists, use a uniquely matching specialist domain; otherwise fall back to the central coordinator. An explicit project ID overrides auto-detection.
+4. Route: execute locally when the selected project is the command-center repository; otherwise send a bounded `repository_dispatch` event using a short-lived GitHub App installation token scoped to that one target repository.
 4. Receive: the target repository installs `templates/project-task-template.yml`, which invokes the central reusable executor in the target repository's context.
 5. Execute: use only the adapter capabilities actually declared. The target repository's own `GITHUB_TOKEN` is used for local changes and review PRs.
 6. Verify: inspect target workflow run, artifact/report, PR, tests, and CI. A dispatch HTTP 204 is event acceptance only.
