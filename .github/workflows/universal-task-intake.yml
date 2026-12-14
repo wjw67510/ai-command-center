@@ -60,27 +60,35 @@ jobs:
         id: task
         env:
           INPUT_GOAL: ${{ inputs.task_goal }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
+          INPUT_PROJECT: ${{ inputs.project_id }}
           INPUT_DOMAIN: ${{ inputs.task_domain }}
           INPUT_FORMAT: ${{ inputs.deliverable_format }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         shell: bash
         run: |
           set -euo pipefail
-          goal="$INPUT_GOAL"
-          if [ -z "$goal" ]; then goal="$ISSUE_BODY"; fi
-          test -n "$goal"
-          delimiter="TASK_EOF_$(printf '%s' "$goal" | sha256sum | cut -c1-16)"
-          {
-            echo "goal<<$delimiter"
-            printf '%s\n' "$goal"
-            echo "$delimiter"
-            echo "domain=${INPUT_DOMAIN:-auto-detect}"
-            echo "format=${INPUT_FORMAT:-best-fit}"
-          } >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "issues" ]; then
+            printf '%s' "$ISSUE_BODY" | python scripts/parse_command_issue.py \
+              --registry config/projects.json \
+              --capabilities config/capabilities.json \
+              --output "$GITHUB_OUTPUT"
+          else
+            goal="$INPUT_GOAL"
+            test -n "$goal"
+            delimiter="TASK_EOF_$(printf '%s' "$goal" | sha256sum | cut -c1-16)"
+            {
+              echo "goal<<$delimiter"
+              printf '%s\n' "$goal"
+              echo "$delimiter"
+              echo "project_id=${INPUT_PROJECT:-auto-detect}"
+              echo "domain=${INPUT_DOMAIN:-auto-detect}"
+              echo "format=${INPUT_FORMAT:-best-fit}"
+            } >> "$GITHUB_OUTPUT"
+          fi
       - name: Resolve target project from live registry
         id: route
         env:
-          REQUESTED_PROJECT: ${{ inputs.project_id || 'auto-detect' }}
+          REQUESTED_PROJECT: ${{ steps.task.outputs.project_id || inputs.project_id || 'auto-detect' }}
           TASK_DOMAIN: ${{ steps.task.outputs.domain }}
           TASK_GOAL: ${{ steps.task.outputs.goal }}
         run: |
