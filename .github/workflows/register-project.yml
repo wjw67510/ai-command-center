@@ -16,9 +16,24 @@ on:
         required: true
         type: string
       domains:
-        description: "Comma-separated domain IDs from config/capabilities.json"
+        description: "Comma-separated supported domain IDs from config/capabilities.json"
         required: true
         type: string
+      routing_domains:
+        description: "Optional specialist routing domains (comma-separated; must be in supported domains)"
+        required: false
+        type: string
+        default: ""
+      routing_keywords:
+        description: "Optional auto-routing words/phrases, comma-separated"
+        required: false
+        type: string
+        default: ""
+      routing_priority:
+        description: "Tie-break priority from 0 to 100 (higher wins)"
+        required: false
+        type: string
+        default: "10"
       constraints:
         description: "Optional comma-separated safety or budget constraints"
         required: false
@@ -59,6 +74,9 @@ jobs:
           REPOSITORY: ${{ inputs.repository }}
           PURPOSE: ${{ inputs.purpose }}
           DOMAINS: ${{ inputs.domains }}
+          ROUTING_DOMAINS: ${{ inputs.routing_domains }}
+          ROUTING_KEYWORDS: ${{ inputs.routing_keywords }}
+          ROUTING_PRIORITY: ${{ inputs.routing_priority }}
           CONSTRAINTS: ${{ inputs.constraints }}
           DEFAULT_MODE: ${{ inputs.default_mode }}
         run: |
@@ -66,45 +84,63 @@ jobs:
           [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           curl -fsSL -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$REPOSITORY" -o "${RUNNER_TEMP}/target-repository.json"
-          python - "$PROJECT_ID" "$REPOSITORY" "$PURPOSE" "$DOMAINS" "$CONSTRAINTS" "$DEFAULT_MODE" <<'PY'
-          import json, re, sys
+          python - "$PROJECT_ID" "$REPOSITORY" "$PURPOSE" "$DOMAINS" "$ROUTING_DOMAINS" "$ROUTING_KEYWORDS" "$ROUTING_PRIORITY" "$CONSTRAINTS" "$DEFAULT_MODE" <<'PY'
+          import json, os, re, sys
           from pathlib import Path
 
-          project_id, repository, purpose, domains_raw, constraints_raw, default_mode = sys.argv[1:]
+          project_id, repository, purpose, domains_raw, routing_domains_raw, routing_keywords_raw, priority_raw, constraints_raw, default_mode = sys.argv[1:]
           if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,63}", project_id):
               raise SystemExit("project_id must be lowercase letters, numbers, and hyphens.")
           if len(purpose.strip()) < 8:
               raise SystemExit("purpose must contain at least 8 characters.")
-          target = json.loads(Path(__import__("os").environ["RUNNER_TEMP"], "target-repository.json").read_text())
+          try:
+              routing_priority = int(priority_raw)
+          except ValueError:
+              raise SystemExit("routing_priority must be an integer from 0 to 100.")
+          if not 0 <= routing_priority <= 100:
+              raise SystemExit("routing_priority must be an integer from 0 to 100.")
+
+          target = json.loads(Path(os.environ["RUNNER_TEMP"], "target-repository.json").read_text())
           if target.get("full_name", "").lower() != repository.lower() or target.get("archived"):
               raise SystemExit("Repository does not match the requested public repository or is archived.")
           if target.get("private"):
               raise SystemExit("Private repository registration needs an explicitly authorized private-repository integration.")
+
           registry_path = Path("config/projects.json")
           capabilities_path = Path("config/capabilities.json")
           registry = json.loads(registry_path.read_text())
           capabilities = json.loads(capabilities_path.read_text())
           known_domains = {item["id"] for item in capabilities["domains"]}
           domains = sorted({value.strip() for value in domains_raw.split(",") if value.strip()})
+          routing_domains = sorted({value.strip() for value in routing_domains_raw.split(",") if value.strip()})
+          routing_keywords = sorted({value.strip() for value in routing_keywords_raw.split(",") if value.strip()})
           if not domains or not set(domains).issubset(known_domains):
               raise SystemExit("domains must be selected from config/capabilities.json.")
+          if not set(routing_domains).issubset(set(domains)):
+              raise SystemExit("routing_domains must be a subset of the project's supported domains.")
+          if any(len(keyword) > 80 for keyword in routing_keywords):
+              raise SystemExit("Each routing keyword/phrase must be 80 characters or fewer.")
           if any(item["id"] == project_id for item in registry["projects"]):
               raise SystemExit("project_id is already registered.")
           if any(item["repository"].lower() == repository.lower() for item in registry["projects"]):
               raise SystemExit("repository is already registered.")
+
           constraints = [value.strip() for value in constraints_raw.split(",") if value.strip()]
           registry["projects"].append({
               "id": project_id,
               "repository": repository,
               "purpose": purpose.strip(),
               "domains": domains,
+              "routing_domains": routing_domains,
+              "routing_keywords": routing_keywords,
+              "routing_priority": routing_priority,
               "default_mode": default_mode,
               "status": "pending_onboarding",
               "constraints": constraints or ["free_and_open_source_first"]
           })
           registry["projects"].sort(key=lambda item: item["id"])
           registry_path.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n")
-          print(f"Registered {project_id} as pending_onboarding. No remote workflow or permissions were changed.")
+          print(f"Registered {project_id} as pending_onboarding with registry-driven routing metadata. No remote workflow or permissions were changed.")
           PY
       - name: Create review-required registry pull request
         env:
@@ -122,4 +158,4 @@ jobs:
           git push origin "$branch"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "Register project: ${PROJECT_ID}" \
-            --body "Adds ${REPOSITORY} as pending onboarding. The target repository workflow, permissions, and external accounts have not been changed. Install the caller workflow and verify a test task before changing status to registered."
+            --body "Adds ${REPOSITORY} as pending onboarding, including optional routing keywords/domains. The target repository workflow, permissions, and external accounts have not been changed. Install the caller workflow and verify a test task before changing status to registered."
