@@ -54,10 +54,13 @@ on:
     types: [opened]
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 jobs:
   route:
+    permissions:
+      contents: read
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' && github.event.issue.user.login == 'wjw67510' && startsWith(github.event.issue.title, '[COMMAND]'))
     runs-on: ubuntu-latest
     outputs:
@@ -115,6 +118,8 @@ jobs:
       deliverable_format: ${{ needs.route.outputs.deliverable_format }}
 
   dispatch-cross-repository:
+    permissions:
+      contents: read
     needs: route
     if: needs.route.outputs.dispatch_required == 'true'
     runs-on: ubuntu-latest
