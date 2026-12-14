@@ -15,7 +15,7 @@ A free-first, event-driven coordination hub for registered projects.
 
 ## Adding another project
 - Add its exact `owner/repository` entry and purpose/constraints to `config/projects.json`.
-- Add the reusable workflow caller file from `.github/workflows/project-task-template.yml` to that repository.
+- Add the reusable workflow caller file from `templates/project-task-template.yml` to that repository.
 - Grant the caller workflow `contents: write` and `pull-requests: write` so it can publish a review branch/PR.
 - Keep the task trigger restricted to a trusted issue author; do not enable arbitrary public issue execution.
 - The central executor fetches the public registry at run time and refuses repositories that are not registered.
