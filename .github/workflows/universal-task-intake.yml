@@ -4,11 +4,42 @@ on:
   workflow_dispatch:
     inputs:
       task_goal:
-        description: "Describe the outcome you want in natural language"
+        description: "Describe the finished outcome you want"
         required: true
         type: string
-  issues:
-    types: [opened]
+      task_domain:
+        description: "Choose a domain or let the coordinator classify it"
+        required: true
+        type: choice
+        options:
+          - auto-detect
+          - software
+          - content
+          - image
+          - video_audio
+          - business
+          - data
+          - web_mobile
+          - security
+          - finance_crypto
+          - education
+          - automation
+          - iot_robotics
+        default: auto-detect
+      deliverable_format:
+        description: "Preferred result format"
+        required: true
+        type: choice
+        options:
+          - best-fit
+          - markdown
+          - document
+          - code
+          - report
+          - spreadsheet
+          - image-production-brief
+          - video-production-brief
+        default: best-fit
 
 permissions:
   contents: write
@@ -16,15 +47,9 @@ permissions:
 
 jobs:
   execute-manual:
-    if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
       task_goal: ${{ inputs.task_goal }}
-
-  execute-issue:
-    if: github.event_name == 'issues' && github.event.issue.user.login == 'wjw67510' && contains(github.event.issue.labels.*.name, 'enhancement')
-    uses: ./.github/workflows/project-executor.yml
-    with:
-      mode: ai-agent
-      task_goal: "${{ format('Issue {0} - {1} {2}', github.event.issue.number, github.event.issue.title, github.event.issue.body) }}"
+      task_domain: ${{ inputs.task_domain }}
+      deliverable_format: ${{ inputs.deliverable_format }}
