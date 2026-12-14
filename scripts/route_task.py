@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -55,7 +54,8 @@ def main() -> int:
         project, reason = choose_project(args.goal, args.project, args.domain, registry)
         print(json.dumps({
             "project_id": project["id"],
-            "repository": project["repository"],\n            "repository_name": project["repository"].split("/", 1)[1],
+            "repository": project["repository"],
+            "repository_name": project["repository"].split("/", 1)[1],
             "reason": reason,
             "dispatch_required": project["repository"] != "wjw67510/ai-command-center",
         }, ensure_ascii=False))
