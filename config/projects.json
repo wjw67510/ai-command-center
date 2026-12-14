@@ -2,6 +2,21 @@
   "schema_version": 1,
   "projects": [
     {
+      "id": "ai-command-center",
+      "repository": "wjw67510/ai-command-center",
+      "purpose": "Universal task intake, project routing, agent orchestration, open-source discovery, and result aggregation across connected projects and supported work domains.",
+      "default_mode": "ai-agent",
+      "constraints": [
+        "free_and_open_source_first",
+        "no_paid_api_or_prepaid_service_without_user_approval",
+        "never_claim_external_platform_or_account_is_connected_without_verified_authorization",
+        "require_explicit_user_approval_for_publishing_spending_trading_or_destructive_actions",
+        "do_not_modify_secrets_credentials_billing_or_repository_permissions",
+        "use_review_required_pull_requests_and_never_auto_merge",
+        "report_actual_execution_evidence_and_limitations"
+      ]
+    },
+    {
       "id": "solana-meme-ai-researcher",
       "repository": "wjw67510/solana-meme-ai-researcher",
       "purpose": "Discover and assess very early Solana meme-token candidates with source cross-checking and explicit risk gates.",
