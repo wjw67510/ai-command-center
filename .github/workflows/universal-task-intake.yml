@@ -51,8 +51,11 @@ jobs:
       repository_owner: ${{ steps.route.outputs.repository_owner }}
       dispatch_required: ${{ steps.route.outputs.dispatch_required }}
       task_goal: ${{ steps.task.outputs.goal }}
-      task_domain: ${{ steps.task.outputs.domain }}
+      task_domain: ${{ steps.classify.outputs.domain }}
       deliverable_format: ${{ steps.task.outputs.format }}
+      department_id: ${{ steps.classify.outputs.department_id }}
+      approval_required: ${{ steps.classify.outputs.approval_required }}
+      approval_gates: ${{ steps.classify.outputs.approval_gates }}
     steps:
       - name: Check out coordinator registry and router
         uses: actions/checkout@v4
@@ -85,11 +88,28 @@ jobs:
               echo "format=${INPUT_FORMAT:-best-fit}"
             } >> "$GITHUB_OUTPUT"
           fi
+      - name: Classify natural-language intent and approval gates
+        id: classify
+        env:
+          TASK_GOAL: ${{ steps.task.outputs.goal }}
+          REQUESTED_DOMAIN: ${{ steps.task.outputs.domain }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json)"
+          if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
+            result="$(python -c 'import json,sys; d=json.load(sys.stdin); d["domain"]=sys.argv[1]; print(json.dumps(d,ensure_ascii=False))' "$REQUESTED_DOMAIN" <<< "$result")"
+          fi
+          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Task classification"
+            echo "$result" | python -m json.tool
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Resolve target project from live registry
         id: route
         env:
           REQUESTED_PROJECT: ${{ steps.task.outputs.project_id || inputs.project_id || 'auto-detect' }}
-          TASK_DOMAIN: ${{ steps.task.outputs.domain }}
+          TASK_DOMAIN: ${{ steps.classify.outputs.domain }}
           TASK_GOAL: ${{ steps.task.outputs.goal }}
         run: |
           set -euo pipefail
@@ -97,9 +117,28 @@ jobs:
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
+  approval-hold:
+    needs: route
+    if: needs.route.outputs.approval_required == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Explain approval gate
+        env:
+          GATES: ${{ needs.route.outputs.approval_gates }}
+          DEPARTMENT: ${{ needs.route.outputs.department_id }}
+        run: |
+          {
+            echo "## Waiting for explicit user approval"
+            echo "Department: **$DEPARTMENT**"
+            echo "Approval gates: **$GATES**"
+            echo "No external action was performed. Drafting and read-only preparation can be requested separately."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   execute-local:
     needs: route
-    if: needs.route.outputs.dispatch_required == 'false'
+    if: needs.route.outputs.dispatch_required == 'false' && needs.route.outputs.approval_required != 'true'
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
@@ -111,7 +150,7 @@ jobs:
     permissions:
       contents: read
     needs: route
-    if: needs.route.outputs.dispatch_required == 'true'
+    if: needs.route.outputs.dispatch_required == 'true' && needs.route.outputs.approval_required != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Verify least-privilege GitHub App credentials are configured
