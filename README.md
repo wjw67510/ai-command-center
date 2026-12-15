@@ -20,13 +20,18 @@ Open **Actions → AI Command Center - Universal Task Intake → Run workflow**.
 - New projects can add routing keywords/domains during self-service registration; no hard-coded project dropdown update is required.
 
 ## Current execution
-The central repository uses a bounded local Ollama + Aider agent on a temporary GitHub-hosted runner. It selects Qwen2.5-Coder 3B for software/security tasks and Qwen2.5 3B for general writing/research tasks; this is a small CPU-friendly fallback, not a frontier model. The executor works in the calling repository, uploads artifacts, and creates review-required PRs when there are changes. It does not auto-merge.
+The central repository uses a bounded local Ollama + Aider agent on a temporary GitHub-hosted runner. It selects Qwen2.5-Coder 3B for software/security tasks and Qwen2.5 3B for general writing/research tasks; this is a small CPU-friendly fallback, not a frontier model.
 
-The routed-task receiver workflows are installed on the Solana research and REA Lab repositories. For ChatGPT commands, the assistant can create a temporary owner-only `command/*` branch with a `[COMMAND]` commit message; the target runs the local agent, opens a review PR against its default branch, and deletes the temporary command branch after success. Solana also supports `[COMMAND]` issues. This ChatGPT path does not need a custom GitHub App secret. The separate Actions-only central dispatch path uses a least-privilege GitHub App and waits for the matching target run and artifacts. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md).
+Execution is target-specific:
+- Solana uses the pinned central reusable executor.
+- REA Lab uses its own local command workflow because its cross-repository reusable-workflow route failed before job creation. The local REA workflow independently validates registration and uses the same free local Ollama/Aider approach.
+- ChatGPT-originated commands use an owner-only temporary `command/*` branch with a `[COMMAND]` commit. The assistant verifies the target run and can create a review PR through the connected GitHub integration.
+- Actions-only cross-repository dispatch still requires a least-privilege GitHub App. See [Cross-repository routing](docs/CROSS_REPO_ROUTING.md).
 
 ## Genuine limitations
+- GitHub Actions runners are temporary jobs, not a 24/7 daemon.
+- Automatic PR creation from a workflow's `GITHUB_TOKEN` requires the repository setting **Allow GitHub Actions to create and approve pull requests**. If disabled, an agent may complete and push a deliverable branch while its PR-creation step fails; the assistant can create the review PR through the connected GitHub integration.
 - Cross-repository dispatch is not end-to-end verified until the GitHub App settings are configured and a harmless routed test produces a target Actions run and artifact.
-- GitHub-hosted runners are temporary jobs, not a 24/7 daemon.
 - Browser/phone/device control, actual image/video/audio rendering, platform publishing, and analytics are not connected to the repository runtime yet.
 - Free/open-source code does not guarantee free compute, model availability, platform API access, or hosting.
 
