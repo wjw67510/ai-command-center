@@ -51,9 +51,19 @@ def classify(goal: str, capabilities: dict, departments: dict) -> dict:
         required_capabilities = ["intent_review", "task_planning"]
         reason = "no confident domain match; retain coordinator ownership"
         readiness = "coordinator_only"
+    negative_intents = {
+        "external_publishing": ["不要发布", "暂不发布", "先不发布", "无需发布", "不需要发布", "仅起草", "只起草", "draft only"],
+        "sending_messages": ["不要发送", "暂不发送", "先不发送", "仅起草消息"],
+        "spending_money": ["不要付款", "不购买", "不要充值", "不投广告", "不花钱"],
+        "trading_or_wallet_signing": ["不要交易", "不买入", "不卖出", "不要签名", "不要转账", "只做研究"],
+        "production_deployment": ["不要部署", "不部署上线", "仅测试", "只做本地测试"],
+        "deleting_or_overwriting_user_data": ["不要删除", "不删除", "不要覆盖"],
+        "granting_permissions_or_storing_new_secrets": ["不要更改权限", "不要添加密钥", "不授权"],
+    }
     approvals = sorted(
         gate for gate, keywords in APPROVAL_RULES.items()
         if any(word.casefold() in text for word in keywords)
+        and not any(word.casefold() in text for word in negative_intents.get(gate, []))
     )
     department_entry = next((d for d in departments.get("departments", []) if d.get("id") == department), {})
     adapter_by_domain = {
