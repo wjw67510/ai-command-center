@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "schedule": "daily",
+  "coverage": [
+    "ai_agents_and_multi_agent_orchestration",
+    "mcp_and_tool_integrations",
+    "workflow_and_browser_automation",
+    "web_api_and_uptime_monitoring",
+    "android_apk_electron_and_reverse_engineering",
+    "data_analytics_and_blockchain_research",
+    "free_self_hosting_and_deployment",
+    "image_video_audio_and_content_tools",
+    "business_productivity_and_education",
+    "iot_and_robotics"
+  ],
+  "discovery_sources": ["GitHub public repository search API"],
+  "default_policy": {
+    "free_and_open_source_first": true,
+    "minimum_stars": 50,
+    "recent_push_days": 105,
+    "exclude_archived": true,
+    "exclude_disabled": true,
+    "exclude_forks": true,
+    "license_required_for_integration": true,
+    "never_auto_clone_or_execute": true,
+    "never_auto_add_dependency_or_merge": true,
+    "human_review_required_before_integration": true
+  },
+  "evaluation_dimensions": [
+    "capability_gap_fit",
+    "maintenance_activity",
+    "license_compatibility",
+    "security_and_supply_chain",
+    "documentation_and_test_quality",
+    "runtime_and_resource_cost",
+    "integration_effort",
+    "duplication_with_existing_capabilities"
+  ],
+  "output": {
+    "format": ["markdown", "json"],
+    "artifact_name": "daily-open-source-radar",
+    "retention_days": 30,
+    "status_values": ["candidate", "needs_review", "approved_for_trial", "integrated", "rejected"]
+  }
+}
