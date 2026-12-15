@@ -2,6 +2,10 @@
 
 A free-first, extensible coordinator for projects and work across many domains. The goal is one natural-language request, automatic project routing, bounded execution, and evidence-based delivery.
 
+## One command center, many departments
+
+The system is organized like a central government: one command inbox, specialist departments, shared execution services, and one result center. Departments are logical modules in this repository—not separate repositories. New task areas should be added to the central department/adapter registries rather than creating a new repository. See [One Command, Many Departments](docs/ONE_COMMAND_MANY_DEPARTMENTS.md) and `config/departments.json`.
+
 ## Registered projects
 - `wjw67510/ai-command-center` — universal task intake and orchestration.
 - `wjw67510/solana-meme-ai-researcher` — very-early Solana token discovery and risk research.
