@@ -126,9 +126,13 @@ jobs:
             readiness="$(python -c 'import json,sys; print(json.load(sys.stdin)["readiness"])' <<< "$result")"
             if [ "$readiness" = "coordinator_only" ] && curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
               if ! ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
-                ollama pull "$ROUTER_LLM_MODEL"
+                if ! timeout 480 ollama pull "$ROUTER_LLM_MODEL"; then
+                  echo "Local model pull failed; keeping deterministic coordinator fallback."
+                fi
               fi
-              ROUTER_LLM=1 result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+              if ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
+                ROUTER_LLM=1 result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+              fi
             fi
           fi
           if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
