@@ -27,7 +27,7 @@ A successful agent step is not equivalent to a completed task. A task is complet
 | Browser, phone, and device control | scaffold | Documentation and capability labels only. | A connected browser/device worker or safe, tested control plane. |
 | Persistent queue, resumable tasks, and mobile dashboard | planned | Design concepts appear in documentation. | Durable service, database-backed task state, mobile UI, retry/recovery, and user-facing status callbacks. |
 | Multi-agent collaboration and task DAG planning | planned | Department metadata and fixed routing stages exist. | Independent agents, message bus, shared state, supervisor graph, replanning, or parallel result arbitration. |
-| Business opportunity discovery and revenue workflow | planned | Open-source metadata discovery can supply research candidates. | Validated demand, customer acquisition, delivery, payments, or proven revenue. |
+| Business opportunity discovery and revenue workflow | partial | Daily GitHub metadata radar plus zero-paid-API commercial triage now emits buyer/offer/cost hypotheses and explicit demand-validation steps as artifacts. | External market research, customer interviews, paid-pilot validation, outreach, delivery, payments, and proven revenue.
 
 ## Commercial open-source project pipeline
 
