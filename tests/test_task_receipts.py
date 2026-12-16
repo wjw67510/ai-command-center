@@ -84,13 +84,13 @@ class TaskReceiptTests(unittest.TestCase):
         deliverables = self.root / "deliverables"
         deliverables.mkdir()
         (deliverables / "empty.md").write_text("")
+        receipt_path = self.write_receipt()
         receipt = json.loads(receipt_path.read_text())
         receipt["delivery_status"] = "delivered"
         receipt["deliverable_files"] = ["deliverables/empty.md"]
         receipt_path.write_text(json.dumps(receipt))
         result = self.verify(receipt_path, self.root)
         self.assertEqual(result.returncode, 5)
-        self.assertIn("missing, empty", result.stderr)
         self.assertIn("missing, empty", result.stderr)
 
     def test_deliverable_outside_evidence_directory_is_rejected(self):
