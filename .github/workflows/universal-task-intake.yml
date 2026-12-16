@@ -93,14 +93,23 @@ jobs:
         env:
           TASK_GOAL: ${{ steps.task.outputs.goal }}
           REQUESTED_DOMAIN: ${{ steps.task.outputs.domain }}
+          ROUTER_LLM: ${{ vars.ROUTER_LLM_ENABLED || '0' }}
+          ROUTER_LLM_MODEL: qwen2.5:3b
+          OLLAMA_URL: http://127.0.0.1:11434
         shell: bash
         run: |
           set -euo pipefail
-          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json)"
+          if [ "$ROUTER_LLM" = "1" ] || [ "$ROUTER_LLM" = "true" ]; then
+            if ! curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
+              echo "ROUTER_LLM_ENABLED is set, but Ollama is not running; deterministic routing will be used."
+              export ROUTER_LLM=0
+            fi
+          fi
+          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
           if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
             result="$(python -c 'import json,sys; d=json.load(sys.stdin); d["domain"]=sys.argv[1]; print(json.dumps(d,ensure_ascii=False))' "$REQUESTED_DOMAIN" <<< "$result")"
           fi
-          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
+          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("project_id_hint="+d.get("project_id_hint","auto-detect")); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
           {
             echo "## Task classification"
             echo "$result" | python -m json.tool
@@ -109,11 +118,16 @@ jobs:
         id: route
         env:
           REQUESTED_PROJECT: ${{ steps.task.outputs.project_id || inputs.project_id || 'auto-detect' }}
+          CLASSIFIED_PROJECT_HINT: ${{ steps.classify.outputs.project_id_hint || 'auto-detect' }}
           TASK_DOMAIN: ${{ steps.classify.outputs.domain }}
           TASK_GOAL: ${{ steps.task.outputs.goal }}
         run: |
           set -euo pipefail
-          result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$REQUESTED_PROJECT" --domain "$TASK_DOMAIN")"
+          selected_project="$REQUESTED_PROJECT"
+          if [ "$selected_project" = "auto-detect" ] && [ -n "$CLASSIFIED_PROJECT_HINT" ] && [ "$CLASSIFIED_PROJECT_HINT" != "auto-detect" ]; then
+            selected_project="$CLASSIFIED_PROJECT_HINT"
+          fi
+          result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$selected_project" --domain "$TASK_DOMAIN")"
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
