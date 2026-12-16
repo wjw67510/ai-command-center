@@ -62,7 +62,7 @@ class TaskClassificationTests(unittest.TestCase):
         }
         with patch("scripts.llm_classify.classify", return_value=semantic):
             result = classify(
-                "找找刚刚冒头的链上土狗项目",
+                "找找刚刚冒头的土狗项目",
                 self.capabilities,
                 self.departments,
                 self.projects,
