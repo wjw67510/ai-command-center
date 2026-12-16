@@ -206,9 +206,11 @@ jobs:
           git push origin "$branch"
           title="AI agent task: ${TASK_GOAL:0:60}"
           title="${title:0:120}"
-          gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
+          pr_url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
             --title "$title" \
-            --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging."
+            --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging.")"
+          mkdir -p ai-agent-result
+          printf "%s\n" "$pr_url" > ai-agent-result/PR_URL.txt
       - name: Write machine-readable task receipt
         if: always()
         shell: bash
