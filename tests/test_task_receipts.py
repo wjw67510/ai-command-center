@@ -68,6 +68,83 @@ class TaskReceiptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 5)
         self.assertIn("task_id", result.stderr)
 
+    def make_pr_receipt(self):
+        (self.root / "ai-agent-result").mkdir()
+        (self.root / "ai-agent-result" / "changes.patch").write_text("diff --git a/docs/a b/docs/a\\n")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["pull_request_url"] = "https://github.com/owner/project/pull/42"
+        receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+        return receipt_path
+
+    def verify_with_pr_metadata(self, receipt, metadata):
+        metadata_path = self.root / "pr-metadata.json"
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        return subprocess.run([
+            sys.executable, str(VERIFIER), "--receipt", str(receipt),
+            "--artifact-dir", str(self.root), "--task-id", "12345",
+            "--repository", "owner/project", "--run-id", "67890",
+            "--pr-metadata", str(metadata_path),
+        ], capture_output=True, text=True)
+
+    def test_claimed_pr_requires_live_github_metadata(self):
+        receipt_path = self.make_pr_receipt()
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("live GitHub PR metadata", result.stderr)
+
+    def test_open_pr_with_nonempty_patch_verifies(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_closed_pr_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "closed",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("not open or merged", result.stderr)
+
+    def test_wrong_pr_head_branch_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "main"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("head branch", result.stderr)
+
+    def test_empty_pr_patch_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        (self.root / "ai-agent-result" / "changes.patch").write_text("")
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("changes.patch", result.stderr)
+
     def test_wrong_target_run_url_is_rejected(self):
         deliverables = self.root / "deliverables"
         deliverables.mkdir()
