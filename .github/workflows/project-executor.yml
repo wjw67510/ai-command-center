@@ -68,6 +68,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/config/projects.json -o "${RUNNER_TEMP}/projects.json"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/validate_agent_paths.py -o "${RUNNER_TEMP}/validate_agent_paths.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/write_task_receipt.py -o "${RUNNER_TEMP}/write_task_receipt.py"
+          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/verify_task_receipt.py -o "${RUNNER_TEMP}/verify_task_receipt.py"
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -223,6 +224,22 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: |
           python "${RUNNER_TEMP}/write_task_receipt.py"
+      - name: Verify local AI-agent delivery evidence
+        if: inputs.mode == 'ai-agent' && success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          set -euo pipefail
+          task_id="${TASK_ID:-$GITHUB_RUN_ID}"
+          args=(--receipt command-center-receipt/receipt.json --artifact-dir "$GITHUB_WORKSPACE" --task-id "$task_id" --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID")
+          if [ -s ai-agent-result/PR_URL.txt ]; then
+            pr_url="$(cat ai-agent-result/PR_URL.txt)"
+            gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/pr-metadata.json"
+            args+=(--pr-metadata "${RUNNER_TEMP}/pr-metadata.json")
+          fi
+          python "${RUNNER_TEMP}/verify_task_receipt.py" "${args[@]}"
       - name: Upload machine-readable task receipt
         if: always()
         uses: actions/upload-artifact@v4
