@@ -241,6 +241,7 @@ jobs:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            const dispatchedAt = new Date().toISOString();
             await github.rest.repos.createDispatchEvent({
               owner, repo,
               event_type: "ai-command-center-task",
@@ -254,6 +255,7 @@ jobs:
               }
             });
             core.setOutput("task_id", String(context.runId));
+            core.setOutput("dispatched_at", dispatchedAt);
             core.summary.addHeading("Task accepted by GitHub")
               .addText("Target: " + process.env.TARGET_REPOSITORY)
               .addText("Task ID: " + context.runId)
@@ -266,24 +268,41 @@ jobs:
         env:
           TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
           TASK_ID: ${{ steps.send-task.outputs.task_id }}
+          DISPATCHED_AT: ${{ steps.send-task.outputs.dispatched_at }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
             const taskId = process.env.TASK_ID;
             const expectedTitle = "AI Command Center task " + taskId;
+            const expectedPath = ".github/workflows/ai-command-center.yml";
+            const dispatchedAt = Date.parse(process.env.DISPATCHED_AT);
+            if (!Number.isFinite(dispatchedAt)) {
+              core.setFailed("Dispatch timestamp is missing or invalid; refusing to guess the target run.");
+              return;
+            }
             const deadline = Date.now() + 52 * 60 * 1000;
             let targetRun = null;
             while (Date.now() < deadline) {
               const { data } = await github.rest.actions.listWorkflowRunsForRepo({
-                owner, repo, event: "repository_dispatch", per_page: 50
+                owner, repo, event: "repository_dispatch", per_page: 100
               });
-              targetRun = data.workflow_runs.find(run => run.display_title === expectedTitle) || null;
+              const matches = data.workflow_runs.filter(run =>
+                run.event === "repository_dispatch" &&
+                run.path === expectedPath &&
+                run.display_title === expectedTitle &&
+                Date.parse(run.created_at) >= dispatchedAt - 120000
+              );
+              if (matches.length > 1) {
+                core.setFailed("Multiple target workflow runs match task " + taskId + "; refusing ambiguous correlation.");
+                return;
+              }
+              targetRun = matches[0] || null;
               if (targetRun && targetRun.status === "completed") break;
               await new Promise(resolve => setTimeout(resolve, 30000));
             }
             if (!targetRun) {
-              core.setFailed("No target Actions run was found for task " + taskId + ". Dispatch was accepted, but execution could not be verified.");
+              core.setFailed("No target Actions run matched task ID, repository_dispatch event, expected workflow path, and dispatch time for task " + taskId + ". Dispatch was accepted, but execution could not be verified.");
               return;
             }
             if (targetRun.status !== "completed") {
