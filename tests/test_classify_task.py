@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from scripts.classify_task import classify
 
@@ -9,6 +10,10 @@ class TaskClassificationTests(unittest.TestCase):
             {"id": "content", "capabilities": ["research", "article", "copywriting"]},
             {"id": "security", "capabilities": ["authorized_static_analysis", "evidence_report"]},
             {"id": "finance_crypto", "capabilities": ["onchain_research", "risk_assessment"]},
+        ]}
+        self.projects = {"projects": [
+            {"id": "ai-command-center", "status": "active"},
+            {"id": "solana-meme-ai-researcher", "status": "registered"},
         ]}
         self.departments = {"departments": [
             {"id": "command-office", "name": "总指挥办公室"},
@@ -46,6 +51,77 @@ class TaskClassificationTests(unittest.TestCase):
         self.assertEqual(result["department_id"], "command-office")
         self.assertEqual(result["domain"], "auto-detect")
 
+
+    def test_semantic_fallback_routes_only_when_enabled_and_confident(self):
+        semantic = {
+            "domain": "finance_crypto",
+            "department_id": "finance-chain-research",
+            "project_id": "solana-meme-ai-researcher",
+            "confidence": 0.82,
+            "reason": "user asks for on-chain token discovery",
+        }
+        with patch("scripts.llm_classify.classify", return_value=semantic):
+            result = classify(
+                "找找刚刚冒头的链上土狗项目",
+                self.capabilities,
+                self.departments,
+                self.projects,
+                llm_enabled=True,
+            )
+        self.assertEqual(result["domain"], "finance_crypto")
+        self.assertEqual(result["department_id"], "finance-chain-research")
+        self.assertEqual(result["project_id_hint"], "solana-meme-ai-researcher")
+        self.assertEqual(result["readiness"], "partial")
+
+    def test_semantic_fallback_low_confidence_keeps_coordinator(self):
+        semantic = {
+            "domain": "finance_crypto",
+            "department_id": "finance-chain-research",
+            "project_id": "solana-meme-ai-researcher",
+            "confidence": 0.42,
+            "reason": "uncertain",
+        }
+        with patch("scripts.llm_classify.classify", return_value=semantic):
+            result = classify(
+                "帮我看看那个东西",
+                self.capabilities,
+                self.departments,
+                self.projects,
+                llm_enabled=True,
+            )
+        self.assertEqual(result["department_id"], "command-office")
+        self.assertEqual(result["domain"], "auto-detect")
+
+    def test_semantic_failure_falls_back_without_breaking_classification(self):
+        with patch("scripts.llm_classify.classify", side_effect=TimeoutError):
+            result = classify(
+                "帮我看看那个东西",
+                self.capabilities,
+                self.departments,
+                self.projects,
+                llm_enabled=True,
+            )
+        self.assertEqual(result["department_id"], "command-office")
+        self.assertIn("unavailable", result["reason"])
+
+    def test_semantic_router_cannot_bypass_deterministic_approval_gate(self):
+        semantic = {
+            "domain": "content",
+            "department_id": "content-publishing",
+            "project_id": "ai-command-center",
+            "confidence": 0.95,
+            "reason": "content request",
+        }
+        with patch("scripts.llm_classify.classify", return_value=semantic):
+            result = classify(
+                "写好文章并发布到公众号",
+                self.capabilities,
+                self.departments,
+                self.projects,
+                llm_enabled=True,
+            )
+        self.assertTrue(result["approval_required"])
+        self.assertIn("external_publishing", result["approval_gates"])
 
 if __name__ == "__main__":
     unittest.main()
