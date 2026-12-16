@@ -10,7 +10,7 @@ def main() -> int:
     allowed = [str(p).rstrip("/") + "/" for p in project.get("agent_write_allowlist", [])]
     if not allowed:
         raise SystemExit("No agent write allowlist configured; refusing changes.")
-    changed = subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines()
+    changed = subprocess.check_output(["git", "diff", "HEAD", "--name-only"], text=True).splitlines()
     rejected = []
     for raw in changed:
         path = pathlib.PurePosixPath(raw)
