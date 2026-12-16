@@ -19,7 +19,7 @@ class TaskReceiptTests(unittest.TestCase):
             "TASK_ID": "12345", "TASK_MODE": "ai-agent", "TASK_GOAL": "Create a useful report",
             "JOB_STATUS": "success", "GITHUB_REPOSITORY": "owner/project",
             "GITHUB_RUN_ID": "67890", "GITHUB_SERVER_URL": "https://github.com",
-            "GITHUB_SHA": "abcdef123456",
+            "GITHUB_SHA": "abcdef1234567890abcdef1234567890abcdef12",
         })
 
     def tearDown(self):
@@ -67,6 +67,39 @@ class TaskReceiptTests(unittest.TestCase):
         ], capture_output=True, text=True)
         self.assertEqual(result.returncode, 5)
         self.assertIn("task_id", result.stderr)
+
+    def test_wrong_target_run_url_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (deliverables / "report.md").write_text("report")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["workflow_run_url"] = "https://github.com/owner/other/actions/runs/67890"
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("workflow_run_url", result.stderr)
+
+    def test_empty_deliverable_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (deliverables / "empty.md").write_text("")
+        receipt_path = self.write_receipt()
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("missing, empty", result.stderr)
+
+    def test_deliverable_outside_evidence_directory_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (self.root / "README.md").write_text("report")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["deliverable_files"] = ["README.md"]
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("outside deliverables", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
