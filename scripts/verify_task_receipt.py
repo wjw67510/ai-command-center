@@ -39,6 +39,7 @@ def main() -> int:
     parser.add_argument("--task-id", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--pr-metadata", help="Live GitHub metadata for a claimed PR")
     args = parser.parse_args()
 
     errors: list[str] = []
@@ -83,6 +84,27 @@ def main() -> int:
             patch = safe_regular_file(artifact_root, "ai-agent-result/changes.patch")
             if patch is None:
                 errors.append("receipt claims a pull request but a non-empty, safe changes.patch artifact is missing")
+            if not args.pr_metadata:
+                errors.append("receipt claims a pull request but live GitHub PR metadata was not supplied")
+            else:
+                try:
+                    metadata = json.loads(pathlib.Path(args.pr_metadata).read_text(encoding="utf-8"))
+                    metadata_url = metadata.get("url") or metadata.get("html_url")
+                    metadata_state = metadata.get("state")
+                    if metadata.get("merged") is True:
+                        metadata_state = "MERGED"
+                    head_ref = metadata.get("headRefName") or metadata.get("head", {}).get("ref", "")
+                    is_draft = metadata.get("isDraft", metadata.get("draft", False))
+                    if metadata_url != pr_url:
+                        errors.append("live GitHub PR URL does not match the receipt")
+                    if metadata_state not in {"OPEN", "open", "MERGED"}:
+                        errors.append(f"live GitHub PR is not open or merged: {metadata_state!r}")
+                    if is_draft is True:
+                        errors.append("live GitHub PR is still a draft")
+                    if not str(head_ref).startswith("ai-agent/"):
+                        errors.append("live GitHub PR head branch is not an AI-agent task branch")
+                except (OSError, json.JSONDecodeError, AttributeError) as exc:
+                    errors.append(f"live GitHub PR metadata could not be read: {type(exc).__name__}")
 
     files = receipt.get("deliverable_files")
     if not isinstance(files, list):
