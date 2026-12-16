@@ -88,24 +88,48 @@ jobs:
               echo "format=${INPUT_FORMAT:-best-fit}"
             } >> "$GITHUB_OUTPUT"
           fi
+      - name: Cache optional local router model
+        if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-router-${{ runner.os }}-qwen2.5-3b-v1
+      - name: Start optional local Ollama router
+        if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > "${RUNNER_TEMP}/ollama-router.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          echo "Ollama router did not become ready." >&2
+          exit 1
       - name: Classify natural-language intent and approval gates
         id: classify
         env:
           TASK_GOAL: ${{ steps.task.outputs.goal }}
           REQUESTED_DOMAIN: ${{ steps.task.outputs.domain }}
-          ROUTER_LLM: ${{ vars.ROUTER_LLM_ENABLED || '0' }}
+          ROUTER_LLM_ENABLED: ${{ vars.ROUTER_LLM_ENABLED || '0' }}
+          ROUTER_LLM: '0'
           ROUTER_LLM_MODEL: qwen2.5:3b
           OLLAMA_URL: http://127.0.0.1:11434
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$ROUTER_LLM" = "1" ] || [ "$ROUTER_LLM" = "true" ]; then
-            if ! curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
-              echo "ROUTER_LLM_ENABLED is set, but Ollama is not running; deterministic routing will be used."
-              export ROUTER_LLM=0
+          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+          if [ "$ROUTER_LLM_ENABLED" = "1" ] || [ "$ROUTER_LLM_ENABLED" = "true" ]; then
+            readiness="$(python -c 'import json,sys; print(json.load(sys.stdin)["readiness"])' <<< "$result")"
+            if [ "$readiness" = "coordinator_only" ] && curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
+              if ! ollama list | grep -Fq "$ROUTER_LLM_MODEL"; then
+                ollama pull "$ROUTER_LLM_MODEL"
+              fi
+              ROUTER_LLM=1 result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
             fi
           fi
-          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
           if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
             result="$(python -c 'import json,sys; d=json.load(sys.stdin); d["domain"]=sys.argv[1]; print(json.dumps(d,ensure_ascii=False))' "$REQUESTED_DOMAIN" <<< "$result")"
           fi
