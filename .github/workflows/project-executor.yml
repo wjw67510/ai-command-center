@@ -156,6 +156,8 @@ jobs:
             sleep 3
           done
           git diff --check
+          git add -N -A
+          python scripts/validate_agent_paths.py "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY"
           git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
           if [ -s "${RUNNER_TEMP}/ai-agent.patch" ]; then
