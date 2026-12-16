@@ -102,6 +102,18 @@ class TaskReceiptTests(unittest.TestCase):
         result = self.verify(receipt_path, self.root, self.valid_pr_metadata())
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_github_rest_pull_request_payload_is_accepted(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify(receipt_path, self.root, metadata)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_closed_pr_is_rejected(self):
         receipt_path = self.make_pr_receipt()
         metadata = self.valid_pr_metadata()
