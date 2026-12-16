@@ -188,6 +188,7 @@ jobs:
       task_goal: ${{ needs.route.outputs.task_goal }}
       task_domain: ${{ needs.route.outputs.task_domain }}
       deliverable_format: ${{ needs.route.outputs.deliverable_format }}
+      task_id: ${{ github.run_id }}
 
   dispatch-cross-repository:
     permissions:
@@ -287,6 +288,12 @@ jobs:
               owner, repo, run_id: targetRun.id, per_page: 100
             });
             const artifacts = artifactData.artifacts || [];
+            const receiptName = "command-center-receipt-" + taskId;
+            const receipt = artifacts.find(item => item.name === receiptName && !item.expired);
+            if (!receipt) {
+              core.setFailed("Target run completed but did not upload the required correlated receipt artifact: " + receiptName);
+              return;
+            }
             core.summary.addHeading("Target execution " + targetRun.conclusion)
               .addText("Target run: " + targetRun.html_url)
               .addText("Task ID: " + taskId)
