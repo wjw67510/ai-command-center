@@ -188,6 +188,7 @@ jobs:
             echo "No changes to publish; no pull request created."
             exit 0
           fi
+          python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY" --staged
           changed_files="$(git diff --cached --name-only)"
           if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)\.github/(workflows|actions)/|(^|/)(\.env($|\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\.(pem|p12|pfx|jks)$'; then
             echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2

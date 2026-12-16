@@ -160,6 +160,7 @@ jobs:
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
+
   approval-hold:
     needs: route
     if: needs.route.outputs.approval_required == 'true'
@@ -197,6 +198,10 @@ jobs:
     if: needs.route.outputs.dispatch_required == 'true' && needs.route.outputs.approval_required != 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out command center receipt verifier
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Verify least-privilege GitHub App credentials are configured
         env:
           APP_ID: ${{ vars.CROSS_REPO_APP_ID }}
@@ -255,6 +260,7 @@ jobs:
               .addText("Waiting for the target workflow to finish.")
               .write();
       - name: Wait for target execution and collect evidence
+        id: wait-target
         timeout-minutes: 53
         uses: actions/github-script@v7
         env:
@@ -294,6 +300,11 @@ jobs:
               core.setFailed("Target run completed but did not upload the required correlated receipt artifact: " + receiptName);
               return;
             }
+            const deliverables = artifacts.find(item => item.name === "ai-agent-deliverables" && !item.expired);
+            if (!deliverables) {
+              core.setFailed("Target run did not upload the required AI-agent evidence artifact.");
+              return;
+            }
             core.summary.addHeading("Target execution " + targetRun.conclusion)
               .addText("Target run: " + targetRun.html_url)
               .addText("Task ID: " + taskId)
@@ -303,7 +314,24 @@ jobs:
             }
             await core.summary.write();
             core.setOutput("target_run_url", targetRun.html_url);
+            core.setOutput("target_run_id", String(targetRun.id));
             core.setOutput("target_conclusion", targetRun.conclusion || "unknown");
             if (targetRun.conclusion !== "success") {
               core.setFailed("Target task finished with conclusion: " + targetRun.conclusion + ". See " + targetRun.html_url);
             }
+      - name: Verify correlated receipt and delivered evidence
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
+          TARGET_RUN_ID: ${{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${{ steps.send-task.outputs.task_id }}
+        run: |
+          set -euo pipefail
+          receipt_dir="${RUNNER_TEMP}/target-receipt"
+          evidence_dir="${RUNNER_TEMP}/target-evidence"
+          mkdir -p "$receipt_dir" "$evidence_dir"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "$receipt_dir"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "$evidence_dir"
+          python scripts/verify_task_receipt.py --receipt "$receipt_dir/receipt.json" --artifact-dir "$evidence_dir" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID"
