@@ -29,6 +29,10 @@ A successful agent step is not equivalent to a completed task. A task is complet
 | Multi-agent collaboration and task DAG planning | planned | Department metadata and fixed routing stages exist. | Independent agents, message bus, shared state, supervisor graph, replanning, or parallel result arbitration. |
 | Business opportunity discovery and revenue workflow | planned | Open-source metadata discovery can supply research candidates. | Validated demand, customer acquisition, delivery, payments, or proven revenue. |
 
+## Commercial open-source project pipeline
+
+Promising open-source repositories are automatically registered as isolated candidates and receive a commercial-value assessment. Candidate registration is not production integration: untrusted code is never automatically executed or installed. Before a trial, check license compatibility, supply-chain/security risk, maintenance, documentation/tests, runtime cost, paid API or hosting dependencies, authorization requirements, target customer, demand evidence, competition, monetization, and customer acquisition. Run approved trials in an isolated environment; produce a reproducible report and reviewable integration PR. Do not auto-merge, deploy, spend, publish, or change account permissions. A project is not a business until a usable deliverable and real demand are validated.
+
 ## Known delivery and safety gaps
 
 1. L0 keyword routing remains deterministic. An optional Ollama L1 semantic fallback is implemented but disabled by default pending live accuracy and runtime evaluation.
