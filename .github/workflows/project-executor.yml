@@ -164,7 +164,7 @@ jobs:
           git diff --check
           git add -N -A
           python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY"
-          git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
+          git diff HEAD --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
           if [ -s "${RUNNER_TEMP}/ai-agent.patch" ]; then
             cp "${RUNNER_TEMP}/ai-agent.patch" ai-agent-result/changes.patch
