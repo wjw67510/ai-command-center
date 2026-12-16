@@ -88,19 +88,57 @@ jobs:
               echo "format=${INPUT_FORMAT:-best-fit}"
             } >> "$GITHUB_OUTPUT"
           fi
+      - name: Cache optional local router model
+        if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: ollama-router-${{ runner.os }}-qwen2.5-3b-v1
+      - name: Start optional local Ollama router
+        if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > "${RUNNER_TEMP}/ollama-router.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          echo "Ollama router did not become ready." >&2
+          exit 1
       - name: Classify natural-language intent and approval gates
         id: classify
         env:
           TASK_GOAL: ${{ steps.task.outputs.goal }}
           REQUESTED_DOMAIN: ${{ steps.task.outputs.domain }}
+          ROUTER_LLM_ENABLED: ${{ vars.ROUTER_LLM_ENABLED || '0' }}
+          ROUTER_LLM: '0'
+          ROUTER_LLM_MODEL: qwen2.5:3b
+          OLLAMA_URL: http://127.0.0.1:11434
         shell: bash
         run: |
           set -euo pipefail
-          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json)"
+          result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+          if [ "$ROUTER_LLM_ENABLED" = "1" ] || [ "$ROUTER_LLM_ENABLED" = "true" ]; then
+            readiness="$(python -c 'import json,sys; print(json.load(sys.stdin)["readiness"])' <<< "$result")"
+            if [ "$readiness" = "coordinator_only" ] && curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
+              if ! ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
+                if ! timeout 480 ollama pull "$ROUTER_LLM_MODEL"; then
+                  echo "Local model pull failed; keeping deterministic coordinator fallback."
+                fi
+              fi
+              if ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
+                result="$(ROUTER_LLM=1 python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+              fi
+            fi
+          fi
           if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
             result="$(python -c 'import json,sys; d=json.load(sys.stdin); d["domain"]=sys.argv[1]; print(json.dumps(d,ensure_ascii=False))' "$REQUESTED_DOMAIN" <<< "$result")"
           fi
-          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
+          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("project_id_hint="+d.get("project_id_hint","auto-detect")); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
           {
             echo "## Task classification"
             echo "$result" | python -m json.tool
@@ -109,11 +147,16 @@ jobs:
         id: route
         env:
           REQUESTED_PROJECT: ${{ steps.task.outputs.project_id || inputs.project_id || 'auto-detect' }}
+          CLASSIFIED_PROJECT_HINT: ${{ steps.classify.outputs.project_id_hint || 'auto-detect' }}
           TASK_DOMAIN: ${{ steps.classify.outputs.domain }}
           TASK_GOAL: ${{ steps.task.outputs.goal }}
         run: |
           set -euo pipefail
-          result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$REQUESTED_PROJECT" --domain "$TASK_DOMAIN")"
+          selected_project="$REQUESTED_PROJECT"
+          if [ "$selected_project" = "auto-detect" ] && [ -n "$CLASSIFIED_PROJECT_HINT" ] && [ "$CLASSIFIED_PROJECT_HINT" != "auto-detect" ]; then
+            selected_project="$CLASSIFIED_PROJECT_HINT"
+          fi
+          result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$selected_project" --domain "$TASK_DOMAIN")"
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 

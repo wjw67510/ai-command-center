@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
+import os
 from pathlib import Path
 
 RULES = [
@@ -31,7 +31,7 @@ APPROVAL_RULES = {
     "granting_permissions_or_storing_new_secrets": ["添加密钥", "更改权限", "授权访问", "rotate secret", "grant access"],
 }
 
-def classify(goal: str, capabilities: dict, departments: dict) -> dict:
+def classify(goal: str, capabilities: dict, departments: dict, projects: dict | None = None, *, llm_enabled: bool | None = None) -> dict:
     text = goal.casefold()
     explicit = []
     for domain, department, keywords in RULES:
@@ -48,9 +48,50 @@ def classify(goal: str, capabilities: dict, departments: dict) -> dict:
     else:
         domain = "auto-detect"
         department = "command-office"
+        project_id_hint = "auto-detect"
         required_capabilities = ["intent_review", "task_planning"]
         reason = "no confident domain match; retain coordinator ownership"
         readiness = "coordinator_only"
+        enabled = (os.getenv("ROUTER_LLM", "0").casefold() in {"1", "true", "yes"}) if llm_enabled is None else llm_enabled
+        if enabled and projects is not None:
+            try:
+                try:
+                    from .llm_classify import classify as classify_semantically
+                except ImportError:
+                    from llm_classify import classify as classify_semantically
+                semantic = classify_semantically(goal, capabilities, departments, projects)
+                valid_domains = {item.get("id") for item in capabilities.get("domains", [])}
+                valid_departments = {item.get("id") for item in departments.get("departments", [])}
+                valid_projects = {item.get("id") for item in projects.get("projects", []) if item.get("status") in {"active", "registered"}}
+                confidence = semantic.get("confidence", 0)
+                if (
+                    isinstance(confidence, (int, float)) and not isinstance(confidence, bool)
+                    and confidence >= 0.6
+                    and semantic.get("domain") in valid_domains
+                    and semantic.get("department_id") in valid_departments
+                    and semantic.get("project_id") in valid_projects | {"auto-detect"}
+                    and (
+                        not next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains")
+                        or semantic.get("domain") in next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains", [])
+                        or "all" in next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains", [])
+                    )
+                    and (
+                        semantic.get("project_id") == "auto-detect"
+                        or not next((p for p in projects.get("projects", []) if p.get("id") == semantic.get("project_id")), {}).get("domains")
+                        or semantic.get("domain") in next((p for p in projects.get("projects", []) if p.get("id") == semantic.get("project_id")), {}).get("domains", [])
+                    )
+                ):
+                    domain = semantic["domain"]
+                    department = semantic["department_id"]
+                    project_id_hint = semantic["project_id"]
+                    domain_entry = next((d for d in capabilities.get("domains", []) if d.get("id") == domain), {})
+                    required_capabilities = domain_entry.get("capabilities", [])
+                    reason = "local semantic route (confidence {:.2f}): {}".format(confidence, str(semantic.get("reason", ""))[:240])
+                    readiness = "partial"
+                else:
+                    reason = "local semantic route below confidence threshold or invalid registry label; coordinator owns"
+            except Exception as exc:
+                reason = "local semantic router unavailable; coordinator fallback ({})".format(type(exc).__name__)
     negative_intents = {
         "external_publishing": ["不要发布", "暂不发布", "先不发布", "无需发布", "不需要发布", "仅起草", "只起草", "draft only"],
         "sending_messages": ["不要发送", "暂不发送", "先不发送", "仅起草消息"],
@@ -77,6 +118,7 @@ def classify(goal: str, capabilities: dict, departments: dict) -> dict:
     adapters = adapter_by_domain.get(domain, ["github_actions"] if domain != "auto-detect" else [])
     return {
         "domain": domain,
+        "project_id_hint": locals().get("project_id_hint", "auto-detect"),
         "department_id": department,
         "department_name": department_entry.get("name", "总指挥办公室"),
         "required_capabilities": required_capabilities,
@@ -93,10 +135,12 @@ def main() -> int:
     parser.add_argument("--goal", required=True)
     parser.add_argument("--capabilities", required=True)
     parser.add_argument("--departments", required=True)
+    parser.add_argument("--projects")
     args = parser.parse_args()
     capabilities = json.loads(Path(args.capabilities).read_text(encoding="utf-8"))
     departments = json.loads(Path(args.departments).read_text(encoding="utf-8"))
-    print(json.dumps(classify(args.goal, capabilities, departments), ensure_ascii=False))
+    projects = json.loads(Path(args.projects).read_text(encoding="utf-8")) if args.projects else None
+    print(json.dumps(classify(args.goal, capabilities, departments, projects), ensure_ascii=False))
     return 0
 
 if __name__ == "__main__":
