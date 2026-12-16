@@ -44,5 +44,26 @@ class AgentPathPolicyTests(unittest.TestCase):
         self.registry.write_text(json.dumps({'projects': [{'repository': 'owner/repo'}]}))
         self.assertNotEqual(self.validate().returncode, 0)
 
+    def test_untracked_disallowed_file_is_rejected_without_intent_to_add(self):
+        (self.repo / 'README.md').write_text('untracked\\n')
+        result = self.validate()
+        self.assertEqual(result.returncode, 4)
+        self.assertIn('README.md', result.stderr)
+
+    def test_symlink_inside_allowed_directory_is_rejected(self):
+        outside = pathlib.Path(self.temp.name) / 'outside'
+        outside.mkdir()
+        (self.repo / 'docs').mkdir()
+        (self.repo / 'docs' / 'alias').symlink_to(outside, target_is_directory=True)
+        (outside / 'escape.txt').write_text('outside\\n')
+        result = self.validate()
+        self.assertEqual(result.returncode, 4)
+        self.assertIn('symlink component', result.stderr)
+
+    def test_staged_mode_checks_only_staged_paths(self):
+        (self.repo / 'scripts' / 'new.py').write_text('print(2)\\n')
+        subprocess.run(['git', 'add', 'scripts/new.py'], cwd=self.repo, check=True)
+        result = subprocess.run([sys.executable, str(VALIDATOR), str(self.registry), 'owner/repo', '--staged'], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 if __name__ == '__main__':
     unittest.main()
