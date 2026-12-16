@@ -14,7 +14,7 @@ from typing import Any
 def build_schema(capabilities: dict, departments: dict, projects: dict) -> dict:
     domains = [item["id"] for item in capabilities.get("domains", []) if item.get("id")]
     department_ids = [item["id"] for item in departments.get("departments", []) if item.get("id")]
-    project_ids = [item["id"] for item in projects.get("projects", []) if item.get("id")]
+    project_ids = [item["id"] for item in projects.get("projects", []) if item.get("id") and item.get("status") in {"active", "registered"}]
     if not domains or not department_ids or not project_ids:
         raise ValueError("Semantic routing requires non-empty domain, department, and project registries")
     return {
@@ -80,8 +80,9 @@ def classify(
             },
         ],
     }
+    endpoint = (url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/") + "/api/chat"
     request = urllib.request.Request(
-        (url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")) .rstrip("/") + "/api/chat",
+        endpoint,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
