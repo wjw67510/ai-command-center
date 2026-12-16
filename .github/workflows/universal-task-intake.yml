@@ -213,6 +213,10 @@ jobs:
     if: needs.route.outputs.dispatch_required == 'true' && needs.route.outputs.approval_required != 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out command center receipt verifier
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Verify least-privilege GitHub App credentials are configured
         env:
           APP_ID: ${{ vars.CROSS_REPO_APP_ID }}
