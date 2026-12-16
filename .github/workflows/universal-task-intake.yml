@@ -59,6 +59,16 @@ jobs:
     steps:
       - name: Check out coordinator registry and router
         uses: actions/checkout@v4
+      - name: Load permanent commander charter into task record
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s docs/COMMANDER_CHARTER.md
+          {
+            echo "## Permanent commander rules"
+            echo "This task is governed by docs/COMMANDER_CHARTER.md."
+            echo "Reuse mature open source first; remain zero-cost unless explicitly approved; preserve one headquarters; verify deliverables; never bypass deterministic approval gates; report only evidence-backed outcomes."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Normalize task inputs
         id: task
         env:
