@@ -18,12 +18,8 @@ class CrossRepositoryCorrelationContractTests(unittest.TestCase):
     def test_dispatch_timestamp_is_passed_to_waiter(self):
         source = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn('core.setOutput("dispatched_at", dispatchedAt)', source)
-        self.assertIn('DISPATCHED_AT: ' + ', source)
-
-
-if __name__ == "__main__":
-    unittest.main()
- + '{{ steps.send-task.outputs.dispatched_at }}', source)
+        expected = "DISPATCHED_AT: " + "$" + "{{ steps.send-task.outputs.dispatched_at }}"
+        self.assertIn(expected, source)
 
 
 if __name__ == "__main__":
