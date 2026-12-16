@@ -52,13 +52,19 @@ def main() -> int:
             else:
                 try:
                     metadata = json.loads(pathlib.Path(args.pr_metadata).read_text(encoding="utf-8"))
-                    if metadata.get("url") != pr_url:
+                    metadata_url = metadata.get("url") or metadata.get("html_url")
+                    metadata_state = metadata.get("state")
+                    if metadata.get("merged") is True:
+                        metadata_state = "MERGED"
+                    head_ref = metadata.get("headRefName") or metadata.get("head", {}).get("ref", "")
+                    is_draft = metadata.get("isDraft", metadata.get("draft", False))
+                    if metadata_url != pr_url:
                         errors.append("live GitHub PR URL does not match the receipt")
-                    if metadata.get("state") not in {"OPEN", "MERGED"}:
-                        errors.append(f"live GitHub PR is not open or merged: {metadata.get('state')!r}")
-                    if metadata.get("isDraft") is True:
+                    if metadata_state not in {"OPEN", "open", "MERGED"}:
+                        errors.append(f"live GitHub PR is not open or merged: {metadata_state!r}")
+                    if is_draft is True:
                         errors.append("live GitHub PR is still a draft")
-                    if not str(metadata.get("headRefName", "")).startswith("ai-agent/"):
+                    if not str(head_ref).startswith("ai-agent/"):
                         errors.append("live GitHub PR head branch is not an AI-agent task branch")
                 except (OSError, json.JSONDecodeError, AttributeError) as exc:
                     errors.append(f"live GitHub PR metadata could not be read: {type(exc).__name__}")
