@@ -97,6 +97,7 @@ jobs:
       - name: Start optional local Ollama router
         if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
         timeout-minutes: 5
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -124,7 +125,7 @@ jobs:
           if [ "$ROUTER_LLM_ENABLED" = "1" ] || [ "$ROUTER_LLM_ENABLED" = "true" ]; then
             readiness="$(python -c 'import json,sys; print(json.load(sys.stdin)["readiness"])' <<< "$result")"
             if [ "$readiness" = "coordinator_only" ] && curl -fsS "$OLLAMA_URL/api/tags" >/dev/null 2>&1; then
-              if ! ollama list | grep -Fq "$ROUTER_LLM_MODEL"; then
+              if ! ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
                 ollama pull "$ROUTER_LLM_MODEL"
               fi
               ROUTER_LLM=1 result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
