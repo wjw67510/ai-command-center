@@ -24,6 +24,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Load governing charter into daily report
+        run: |
+          set -euo pipefail
+          test -s docs/COMMANDER_CHARTER.md
+          mkdir -p open-source-radar-report
+          cp docs/COMMANDER_CHARTER.md open-source-radar-report/COMMANDER_CHARTER.md
+          {
+            echo "## Daily governance check"
+            echo "This run follows the permanent commander charter: mature open-source reuse first, zero-cost-first, one headquarters, approval-gated external actions, and evidence-backed completion."
+            echo "No candidate code may be auto-installed or executed merely because it was discovered."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Run metadata-only discovery
         env:
           GITHUB_TOKEN: ${{ github.token }}
