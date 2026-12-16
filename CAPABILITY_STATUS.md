@@ -36,7 +36,7 @@ A successful agent step is not equivalent to a completed task. A task is complet
 3. Cross-repository completion now requires a task-ID-named receipt plus an AI-agent evidence artifact. The central verifier checks exact receipt identity, run URL, full commit SHA, safe evidence files, and live PR existence/state when a PR is claimed. Local AI-agent runs fail if their claimed delivery cannot be verified. This remains a publication/evidence boundary, not an OS-level sandbox. Live dispatch remains unverified until a real GitHub App-authenticated run completes.
 4. Aider success, a pushed branch, or artifact existence alone must not independently mark a task complete; missing or empty delivery evidence is `needs_attention`.
 5. PR creation can fail after agent execution. The final state must distinguish execution, verification, and publication/delivery.
-6. Small Ollama models are a constrained fallback. Context length and task suitability must be checked before complex work is attempted.
+6. Small Ollama models are a constrained fallback. The reusable agent runner explicitly configures an 8,192-token server context and performs a real 8K `/api/chat` smoke request before starting Aider. This verifies the configured context path, not live task quality, Aider's exact prompt token usage, or suitability for every complex task.
 7. GitHub Actions runners are temporary. They do not provide a persistent 24/7 service or durable queue.
 8. No external publishing, messaging, spending, trading/signing, production deployment, destructive data changes, or permission/secret changes may occur without explicit approval.
 
