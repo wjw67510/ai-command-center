@@ -39,7 +39,7 @@ class TaskReceiptTests(unittest.TestCase):
     def test_deliverable_is_recorded_and_verifies(self):
         deliverables = self.root / "deliverables"
         deliverables.mkdir()
-        (deliverables / "report.md").write_text("# Evidence\\n")
+        (deliverables / "report.md").write_text("# Evidence\n")
         receipt_path = self.write_receipt()
         receipt = json.loads(receipt_path.read_text())
         self.assertEqual(receipt["delivery_status"], "delivered")
@@ -71,9 +71,9 @@ class TaskReceiptTests(unittest.TestCase):
     def make_pr_receipt(self):
         result_dir = self.root / "ai-agent-result"
         result_dir.mkdir()
-        (result_dir / "changes.patch").write_text("diff --git a/docs/a b/docs/a\\n")
+        (result_dir / "changes.patch").write_text("diff --git a/docs/a b/docs/a\n")
         (result_dir / "PR_URL.txt").write_text(
-            "https://github.com/owner/project/pull/42\\n", encoding="utf-8"
+            "https://github.com/owner/project/pull/42\n", encoding="utf-8"
         )
         return self.write_receipt()
 
