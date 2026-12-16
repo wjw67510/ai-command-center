@@ -13,7 +13,9 @@
     "business_productivity_and_education",
     "iot_and_robotics"
   ],
-  "discovery_sources": ["GitHub public repository search API"],
+  "discovery_sources": [
+    "GitHub public repository search API"
+  ],
   "default_policy": {
     "free_and_open_source_first": true,
     "minimum_stars": 50,
@@ -24,7 +26,18 @@
     "license_required_for_integration": true,
     "never_auto_clone_or_execute": true,
     "never_auto_add_dependency_or_merge": true,
-    "human_review_required_before_integration": true
+    "human_review_required_before_integration": true,
+    "auto_register_promising_candidates": true,
+    "auto_import_mode": "isolated_candidate_registry_only",
+    "auto_execute_untrusted_code": false,
+    "auto_install_candidate_dependencies": false,
+    "auto_merge_or_deploy": false,
+    "require_license_and_security_screen_before_trial": true,
+    "require_commercial_value_assessment": true,
+    "require_cost_and_paid_dependency_assessment": true,
+    "require_demand_and_monetization_hypothesis": true,
+    "require_isolated_trial_before_integration": true,
+    "require_human_review_before_production_integration": true
   },
   "evaluation_dimensions": [
     "capability_gap_fit",
@@ -34,12 +47,36 @@
     "documentation_and_test_quality",
     "runtime_and_resource_cost",
     "integration_effort",
-    "duplication_with_existing_capabilities"
+    "duplication_with_existing_capabilities",
+    "commercial_problem_and_target_customer",
+    "evidence_of_demand_and_competition",
+    "monetization_and_customer_acquisition_path",
+    "free_tier_and_paid_dependency_risk",
+    "time_to_first_usable_product",
+    "reusable_assets_and_productization_potential"
   ],
   "output": {
-    "format": ["markdown", "json"],
+    "format": [
+      "markdown",
+      "json"
+    ],
     "artifact_name": "daily-open-source-radar",
     "retention_days": 30,
-    "status_values": ["candidate", "needs_review", "approved_for_trial", "integrated", "rejected"]
+    "status_values": [
+      "candidate",
+      "registered_isolated",
+      "commercial_analysis",
+      "security_review",
+      "approved_for_trial",
+      "trial_running",
+      "trial_passed",
+      "integration_pr",
+      "integrated",
+      "rejected",
+      "blocked_paid_dependency",
+      "blocked_authorization",
+      "blocked_license",
+      "validation_failed"
+    ]
   }
 }
