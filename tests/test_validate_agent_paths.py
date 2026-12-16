@@ -19,9 +19,11 @@ class AgentPathPolicyTests(unittest.TestCase):
         (self.repo / 'scripts' / 'base.py').write_text('pass\n')
         subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True)
         subprocess.run(['git', 'commit', '-qm', 'base'], cwd=self.repo, check=True)
-        self.registry = self.repo / 'projects.json'
+        self.registry_temp = tempfile.TemporaryDirectory()
+        self.registry = pathlib.Path(self.registry_temp.name) / 'projects.json'
         self.registry.write_text(json.dumps({'projects': [{'repository': 'owner/repo', 'agent_write_allowlist': ['scripts/', 'docs/']}]}))
     def tearDown(self):
+        self.registry_temp.cleanup()
         self.temp.cleanup()
     def validate(self):
         return subprocess.run([sys.executable, str(VALIDATOR), str(self.registry), 'owner/repo'], cwd=self.repo, capture_output=True, text=True)
