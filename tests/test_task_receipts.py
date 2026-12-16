@@ -69,13 +69,13 @@ class TaskReceiptTests(unittest.TestCase):
         self.assertIn("task_id", result.stderr)
 
     def make_pr_receipt(self):
-        (self.root / "ai-agent-result").mkdir()
-        (self.root / "ai-agent-result" / "changes.patch").write_text("diff --git a/docs/a b/docs/a\\n")
-        receipt_path = self.write_receipt()
-        receipt = json.loads(receipt_path.read_text())
-        receipt["pull_request_url"] = "https://github.com/owner/project/pull/42"
-        receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
-        return receipt_path
+        result_dir = self.root / "ai-agent-result"
+        result_dir.mkdir()
+        (result_dir / "changes.patch").write_text("diff --git a/docs/a b/docs/a\\n")
+        (result_dir / "PR_URL.txt").write_text(
+            "https://github.com/owner/project/pull/42\\n", encoding="utf-8"
+        )
+        return self.write_receipt()
 
     def verify_with_pr_metadata(self, receipt, metadata):
         metadata_path = self.root / "pr-metadata.json"
@@ -117,6 +117,19 @@ class TaskReceiptTests(unittest.TestCase):
         result = self.verify_with_pr_metadata(receipt_path, metadata)
         self.assertEqual(result.returncode, 5)
         self.assertIn("not open or merged", result.stderr)
+
+    def test_draft_pr_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": True,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("still a draft", result.stderr)
 
     def test_wrong_pr_head_branch_is_rejected(self):
         receipt_path = self.make_pr_receipt()
