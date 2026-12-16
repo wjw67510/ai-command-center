@@ -334,4 +334,11 @@ jobs:
           mkdir -p "$receipt_dir" "$evidence_dir"
           gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "$receipt_dir"
           gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "$evidence_dir"
-          python scripts/verify_task_receipt.py --receipt "$receipt_dir/receipt.json" --artifact-dir "$evidence_dir" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID"
+          pr_url="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request_url") or "")' "$receipt_dir/receipt.json")"
+          args=(--receipt "$receipt_dir/receipt.json" --artifact-dir "$evidence_dir" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID")
+          if [ -n "$pr_url" ]; then
+            pr_number="${pr_url##*/}"
+            curl -fsSL -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/repos/${TARGET_REPOSITORY}/pulls/${pr_number}" -o "$receipt_dir/pr-metadata.json"
+            args+=(--pr-metadata "$receipt_dir/pr-metadata.json")
+          fi
+          python scripts/verify_task_receipt.py "${args[@]}"
