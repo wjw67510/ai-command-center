@@ -114,7 +114,7 @@ class TaskClassificationTests(unittest.TestCase):
         }
         with patch("scripts.llm_classify.classify", return_value=semantic):
             result = classify(
-                "写好文章并发布到公众号",
+                "post publicly this",
                 self.capabilities,
                 self.departments,
                 self.projects,
