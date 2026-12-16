@@ -68,6 +68,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/config/projects.json -o "${RUNNER_TEMP}/projects.json"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/validate_agent_paths.py -o "${RUNNER_TEMP}/validate_agent_paths.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/write_task_receipt.py -o "${RUNNER_TEMP}/write_task_receipt.py"
+          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/verify_task_receipt.py -o "${RUNNER_TEMP}/verify_task_receipt.py"
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -95,16 +96,18 @@ jobs:
           task_domain: ${{ inputs.task_domain }}
           task_goal: ${{ inputs.task_goal }}
       - name: Install local Ollama model runtime
+        id: ollama-runtime
         if: inputs.mode == 'ai-agent'
         timeout-minutes: 18
         shell: bash
         env:
           MODEL: ${{ steps.ollama-model.outputs.model }}
+          OLLAMA_CONTEXT_LENGTH: '8192'
         run: |
           set -euo pipefail
           test -n "$MODEL"
           curl -fsSL https://ollama.com/install.sh | sh
-          nohup ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
+          nohup env OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT_LENGTH" OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 ollama serve > "${RUNNER_TEMP}/ollama.log" 2>&1 &
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
             sleep 2
@@ -112,6 +115,37 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL"
           python -m pip install --disable-pip-version-check aider-chat
+          echo "context_length=$OLLAMA_CONTEXT_LENGTH" >> "$GITHUB_OUTPUT"
+          echo "Ollama server context configured to $OLLAMA_CONTEXT_LENGTH tokens (single parallel request)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify Ollama 8K context preflight
+        if: inputs.mode == 'ai-agent' && success()
+        shell: bash
+        env:
+          MODEL: ${{ steps.ollama-model.outputs.model }}
+          CONTEXT_LENGTH: ${{ steps.ollama-runtime.outputs.context_length }}
+        run: |
+          set -euo pipefail
+          test "$CONTEXT_LENGTH" = "8192"
+          python - "$MODEL" "$CONTEXT_LENGTH" > "${RUNNER_TEMP}/ollama-context-probe.json" <<'PY'
+          import json, sys
+          model, context = sys.argv[1], int(sys.argv[2])
+          print(json.dumps({
+              "model": model,
+              "messages": [{"role": "user", "content": "Reply with OK only."}],
+              "stream": False,
+              "options": {"num_ctx": context, "num_predict": 8}
+          }))
+          PY
+          curl -fsS http://127.0.0.1:11434/api/chat -H "Content-Type: application/json" --data-binary @"${RUNNER_TEMP}/ollama-context-probe.json" -o "${RUNNER_TEMP}/ollama-context-probe-result.json"
+          python - "${RUNNER_TEMP}/ollama-context-probe-result.json" <<'PY'
+          import json, pathlib, sys
+          result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          content = result.get("message", {}).get("content", "")
+          if not content.strip() or result.get("done") is not True:
+              raise SystemExit("Ollama 8K context smoke request did not complete with a response.")
+          print("Ollama 8K context preflight passed.")
+          PY
+          echo "8K context request completed successfully for $MODEL." >> "$GITHUB_STEP_SUMMARY"
       - name: Run free local AI task agent
         if: inputs.mode == 'ai-agent'
         timeout-minutes: 20
@@ -223,6 +257,22 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: |
           python "${RUNNER_TEMP}/write_task_receipt.py"
+      - name: Verify local AI-agent delivery evidence
+        if: inputs.mode == 'ai-agent' && success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          set -euo pipefail
+          task_id="${TASK_ID:-$GITHUB_RUN_ID}"
+          args=(--receipt command-center-receipt/receipt.json --artifact-dir "$GITHUB_WORKSPACE" --task-id "$task_id" --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID")
+          if [ -s ai-agent-result/PR_URL.txt ]; then
+            pr_url="$(cat ai-agent-result/PR_URL.txt)"
+            gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/pr-metadata.json"
+            args+=(--pr-metadata "${RUNNER_TEMP}/pr-metadata.json")
+          fi
+          python "${RUNNER_TEMP}/verify_task_receipt.py" "${args[@]}"
       - name: Upload machine-readable task receipt
         if: always()
         uses: actions/upload-artifact@v4
@@ -270,6 +320,7 @@ jobs:
           TASK_DOMAIN: ${{ inputs.task_domain }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
           MODEL_USED: ${{ steps.ollama-model.outputs.model }}
+          OLLAMA_CONTEXT_LENGTH: ${{ steps.ollama-runtime.outputs.context_length }}
           UPSTREAM_RESULT: ${{ inputs.upstream_result }}
         run: |
           set -euo pipefail
@@ -284,6 +335,7 @@ jobs:
             echo "- Domain: ${TASK_DOMAIN}"
             echo "- Preferred output: ${DELIVERABLE_FORMAT}"
             echo "- Local model: ${MODEL_USED:-not-used}"
+            echo "- Ollama context target: ${OLLAMA_CONTEXT_LENGTH:-not-applicable} tokens"
             echo "- Task: ${TASK_GOAL}"
             echo "- Executor job result: ${{ job.status }}"
             echo "- Upstream qualification result: ${UPSTREAM_RESULT}"

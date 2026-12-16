@@ -19,7 +19,7 @@ class TaskReceiptTests(unittest.TestCase):
             "TASK_ID": "12345", "TASK_MODE": "ai-agent", "TASK_GOAL": "Create a useful report",
             "JOB_STATUS": "success", "GITHUB_REPOSITORY": "owner/project",
             "GITHUB_RUN_ID": "67890", "GITHUB_SERVER_URL": "https://github.com",
-            "GITHUB_SHA": "abcdef123456",
+            "GITHUB_SHA": "abcdef1234567890abcdef1234567890abcdef12",
         })
 
     def tearDown(self):
@@ -39,7 +39,7 @@ class TaskReceiptTests(unittest.TestCase):
     def test_deliverable_is_recorded_and_verifies(self):
         deliverables = self.root / "deliverables"
         deliverables.mkdir()
-        (deliverables / "report.md").write_text("# Evidence\\n")
+        (deliverables / "report.md").write_text("# Evidence\n")
         receipt_path = self.write_receipt()
         receipt = json.loads(receipt_path.read_text())
         self.assertEqual(receipt["delivery_status"], "delivered")
@@ -67,6 +67,133 @@ class TaskReceiptTests(unittest.TestCase):
         ], capture_output=True, text=True)
         self.assertEqual(result.returncode, 5)
         self.assertIn("task_id", result.stderr)
+
+    def make_pr_receipt(self):
+        result_dir = self.root / "ai-agent-result"
+        result_dir.mkdir()
+        (result_dir / "changes.patch").write_text("diff --git a/docs/a b/docs/a\n")
+        (result_dir / "PR_URL.txt").write_text(
+            "https://github.com/owner/project/pull/42\n", encoding="utf-8"
+        )
+        return self.write_receipt()
+
+    def verify_with_pr_metadata(self, receipt, metadata):
+        metadata_path = self.root / "pr-metadata.json"
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        return subprocess.run([
+            sys.executable, str(VERIFIER), "--receipt", str(receipt),
+            "--artifact-dir", str(self.root), "--task-id", "12345",
+            "--repository", "owner/project", "--run-id", "67890",
+            "--pr-metadata", str(metadata_path),
+        ], capture_output=True, text=True)
+
+    def test_claimed_pr_requires_live_github_metadata(self):
+        receipt_path = self.make_pr_receipt()
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("live GitHub PR metadata", result.stderr)
+
+    def test_open_pr_with_nonempty_patch_verifies(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_closed_pr_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "closed",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("not open or merged", result.stderr)
+
+    def test_draft_pr_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": True,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("still a draft", result.stderr)
+
+    def test_wrong_pr_head_branch_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "main"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("head branch", result.stderr)
+
+    def test_empty_pr_patch_is_rejected(self):
+        receipt_path = self.make_pr_receipt()
+        (self.root / "ai-agent-result" / "changes.patch").write_text("")
+        metadata = {
+            "html_url": "https://github.com/owner/project/pull/42",
+            "state": "open",
+            "merged": False,
+            "draft": False,
+            "head": {"ref": "ai-agent/67890"},
+        }
+        result = self.verify_with_pr_metadata(receipt_path, metadata)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("changes.patch", result.stderr)
+
+    def test_wrong_target_run_url_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (deliverables / "report.md").write_text("report")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["workflow_run_url"] = "https://github.com/owner/other/actions/runs/67890"
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("workflow_run_url", result.stderr)
+
+    def test_empty_deliverable_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (deliverables / "empty.md").write_text("")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["delivery_status"] = "delivered"
+        receipt["deliverable_files"] = ["deliverables/empty.md"]
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("missing, empty", result.stderr)
+
+    def test_deliverable_outside_evidence_directory_is_rejected(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (self.root / "README.md").write_text("report")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        receipt["deliverable_files"] = ["README.md"]
+        receipt_path.write_text(json.dumps(receipt))
+        result = self.verify(receipt_path, self.root)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("outside deliverables", result.stderr)
 
 if __name__ == "__main__":
     unittest.main()
