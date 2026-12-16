@@ -160,22 +160,7 @@ jobs:
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify correlated receipt and delivered evidence
-        if: success()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
-          TARGET_RUN_ID: ${{ steps.wait-target.outputs.target_run_id }}
-          TASK_ID: ${{ steps.send-task.outputs.task_id }}
-        run: |
-          set -euo pipefail
-          receipt_dir="${RUNNER_TEMP}/target-receipt"
-          evidence_dir="${RUNNER_TEMP}/target-evidence"
-          mkdir -p "$receipt_dir" "$evidence_dir"
-          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "$receipt_dir"
-          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "$evidence_dir"
-          python scripts/verify_task_receipt.py --receipt "$receipt_dir/receipt.json" --artifact-dir "$evidence_dir" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID"
+
   approval-hold:
     needs: route
     if: needs.route.outputs.approval_required == 'true'
@@ -334,3 +319,19 @@ jobs:
             if (targetRun.conclusion !== "success") {
               core.setFailed("Target task finished with conclusion: " + targetRun.conclusion + ". See " + targetRun.html_url);
             }
+      - name: Verify correlated receipt and delivered evidence
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${{ needs.route.outputs.repository }}
+          TARGET_RUN_ID: ${{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${{ steps.send-task.outputs.task_id }}
+        run: |
+          set -euo pipefail
+          receipt_dir="${RUNNER_TEMP}/target-receipt"
+          evidence_dir="${RUNNER_TEMP}/target-evidence"
+          mkdir -p "$receipt_dir" "$evidence_dir"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "$receipt_dir"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "$evidence_dir"
+          python scripts/verify_task_receipt.py --receipt "$receipt_dir/receipt.json" --artifact-dir "$evidence_dir" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID"
