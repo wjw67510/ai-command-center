@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Verify a downloaded cross-repository receipt and its referenced deliverable evidence."""
+"""Verify task identity and concrete delivery evidence, including real PR metadata."""
 from __future__ import annotations
-import argparse, json, pathlib, re, sys
+
+import argparse
+import json
+import pathlib
+import re
+import sys
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -10,25 +16,53 @@ def main() -> int:
     parser.add_argument("--task-id", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--pr-metadata", help="JSON returned by GitHub for the claimed PR")
     args = parser.parse_args()
+
     receipt = json.loads(pathlib.Path(args.receipt).read_text(encoding="utf-8"))
     required = {
-        "schema_version": 1, "task_id": args.task_id, "repository": args.repository,
-        "workflow_run_id": str(args.run_id), "mode": "ai-agent",
-        "execution_status": "success", "delivery_status": "delivered",
+        "schema_version": 1,
+        "task_id": args.task_id,
+        "repository": args.repository,
+        "workflow_run_id": str(args.run_id),
+        "mode": "ai-agent",
+        "execution_status": "success",
+        "delivery_status": "delivered",
     }
-    errors = [f"{key}: expected {expected!r}, got {receipt.get(key)!r}"
-              for key, expected in required.items() if receipt.get(key) != expected]
+    errors = [
+        f"{key}: expected {expected!r}, got {receipt.get(key)!r}"
+        for key, expected in required.items()
+        if receipt.get(key) != expected
+    ]
     if not receipt.get("task_goal") or not receipt.get("commit_sha") or not receipt.get("workflow_run_url"):
         errors.append("receipt is missing task goal, commit SHA, or workflow URL")
+
     artifact_root = pathlib.Path(args.artifact_dir).resolve()
     pr_url = receipt.get("pull_request_url")
     if pr_url:
         prefix = "https://github.com/" + args.repository + "/pull/"
         if not isinstance(pr_url, str) or not re.fullmatch(re.escape(prefix) + r"[1-9][0-9]*", pr_url):
             errors.append("pull request URL does not match the target repository")
-        elif not (artifact_root / "ai-agent-result" / "changes.patch").is_file():
-            errors.append("receipt claims a pull request but the patch artifact is missing")
+        else:
+            patch = artifact_root / "ai-agent-result" / "changes.patch"
+            if not patch.is_file() or patch.is_symlink() or patch.stat().st_size == 0:
+                errors.append("receipt claims a pull request but a non-empty patch artifact is missing")
+            if not args.pr_metadata:
+                errors.append("receipt claims a pull request but live GitHub PR metadata was not supplied")
+            else:
+                try:
+                    metadata = json.loads(pathlib.Path(args.pr_metadata).read_text(encoding="utf-8"))
+                    if metadata.get("url") != pr_url:
+                        errors.append("live GitHub PR URL does not match the receipt")
+                    if metadata.get("state") not in {"OPEN", "MERGED"}:
+                        errors.append(f"live GitHub PR is not open or merged: {metadata.get('state')!r}")
+                    if metadata.get("isDraft") is True:
+                        errors.append("live GitHub PR is still a draft")
+                    if not str(metadata.get("headRefName", "")).startswith("ai-agent/"):
+                        errors.append("live GitHub PR head branch is not an AI-agent task branch")
+                except (OSError, json.JSONDecodeError, AttributeError) as exc:
+                    errors.append(f"live GitHub PR metadata could not be read: {type(exc).__name__}")
+
     files = receipt.get("deliverable_files")
     if not isinstance(files, list):
         errors.append("deliverable_files must be a list")
@@ -38,7 +72,7 @@ def main() -> int:
             errors.append("deliverable path is not a string")
             continue
         rel = pathlib.PurePosixPath(raw)
-        if rel.is_absolute() or ".." in rel.parts:
+        if rel.is_absolute() or ".." in rel.parts or not rel.parts:
             errors.append(f"unsafe deliverable path: {raw}")
             continue
         candidate = artifact_root.joinpath(*rel.parts)
@@ -49,14 +83,16 @@ def main() -> int:
             continue
         if candidate.is_symlink() or not candidate.is_file() or candidate.stat().st_size == 0:
             errors.append(f"deliverable is not a non-empty regular file: {raw}")
+
     if not pr_url and not files:
         errors.append("no pull request or non-empty deliverable was evidenced")
     if errors:
-        print("Cross-repository receipt verification failed:", file=sys.stderr)
-        print("\n".join(errors), file=sys.stderr)
+        print("Task receipt verification failed:", file=sys.stderr)
+        print("\\n".join(errors), file=sys.stderr)
         return 5
-    print("Verified task receipt, target run identity, successful execution, and delivered evidence.")
+    print("Verified task identity, successful execution, and concrete delivered evidence.")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
