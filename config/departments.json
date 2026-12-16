@@ -15,7 +15,7 @@
     {"id":"software-engineering","name":"软件研发部","purpose":"网站、后端、API、脚本、自动化程序的设计、编码、测试和维护","domains":["software","automation"],"status":"partial_bounded_github_actions_agent"},
     {"id":"mobile-app-lab","name":"移动应用部","purpose":"Android、APK、应用资源、构建与兼容性分析","domains":["web_mobile","software"],"status":"execution_adapter_missing"},
     {"id":"cybersecurity-audit","name":"安全审计与逆向部","purpose":"授权范围内网页、API、JS、APK、Electron 和原生程序分析","domains":["security","web_mobile"],"status":"partial_specialist_project_exists_central_e2e_unverified"},
-    {"id":"data-observatory","name":"数据与监控部","purpose":"数据采集、清洗、分析、可视化、定时监测与异常提醒","domains":["data","automation"],"status":"partial"},
+    {"id":"data-observatory","name":"数据与监控部","purpose":"数据采集、清洗、分析、可视化、定时监测与异常提醒","domains":["data","automation"],"status":"execution_adapter_missing"},
     {"id":"business-services","name":"商业办公部","purpose":"文档、表格、演示、流程、客户支持与内部办公自动化","domains":["business","content"],"status":"drafting_only_connectors_not_verified"},
     {"id":"commerce-marketing","name":"电商与市场运营部","purpose":"商品研究、营销策划、活动素材、客户旅程和运营分析","domains":["business","marketing","data"],"status":"execution_adapter_missing"},
     {"id":"finance-chain-research","name":"金融与链上研究部","purpose":"市场资料、链上数据、风险研究和投资组合信息分析；不自动交易或签名","domains":["finance_crypto","data"],"status":"specialist_project_registered_routed_e2e_unverified"},
