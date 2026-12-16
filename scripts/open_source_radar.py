@@ -21,17 +21,11 @@ LICENSES = {
     "GPL-2.0", "GPL-3.0", "LGPL-2.1", "LGPL-3.0", "AGPL-3.0",
     "Unlicense", "CC0-1.0", "EPL-2.0", "0BSD"
 }
+GAP_CONFIG = json.loads((ROOT / "config/capability_gaps.json").read_text(encoding="utf-8"))
 SEARCHES = [
-    ("AI agents", "AI agent framework"),
-    ("MCP and tool integration", "MCP server"),
-    ("Automation and browser workflows", "workflow automation browser"),
-    ("Web and API monitoring", "API monitoring uptime"),
-    ("Android and reverse engineering", "Android APK reverse engineering"),
-    ("Data and blockchain analytics", "open source blockchain analytics"),
-    ("Free self-hosting and deployment", "self hosted deployment platform"),
-    ("Image video audio and content", "open source media generation editing"),
-    ("Business productivity and education", "open source productivity knowledge management"),
-    ("IoT and robotics", "open source robotics IoT")
+    (gap["category"], gap["query"], gap["id"])
+    for gap in GAP_CONFIG.get("gaps", [])
+    if gap.get("id") and gap.get("category") and gap.get("query")
 ]
 
 
@@ -94,7 +88,7 @@ def discover(token: str) -> list[dict]:
     today = dt.datetime.now(dt.timezone.utc).date()
     seen = {}
     min_date = today - dt.timedelta(days=int(CONFIG["default_policy"]["recent_push_days"]))
-    for index, (category, terms) in enumerate(SEARCHES):
+    for index, (category, terms, gap_id) in enumerate(SEARCHES):
         query = f"{terms} stars:>={CONFIG['default_policy']['minimum_stars']} pushed:>={min_date.isoformat()}"
         params = urllib.parse.urlencode({"q": query, "sort": "updated", "order": "desc", "per_page": 30})
         url = "https://api.github.com/search/repositories?" + params
@@ -121,6 +115,7 @@ def discover(token: str) -> list[dict]:
                 "license": (repo.get("license") or {}).get("spdx_id") or "UNCONFIRMED",
                 "pushed_at": repo.get("pushed_at"),
                 "categories": [],
+                "capability_gaps": [],
                 "score": value,
                 "evidence": reasons,
                 "review_status": "candidate",
@@ -128,6 +123,8 @@ def discover(token: str) -> list[dict]:
             })
             if category not in item["categories"]:
                 item["categories"].append(category)
+            if gap_id not in item["capability_gaps"]:
+                item["capability_gaps"].append(gap_id)
             item["score"] = max(item["score"], value)
         # GitHub Search API has a relatively low rate limit; space requests out.
         if index < len(SEARCHES) - 1:
@@ -153,7 +150,7 @@ def main() -> int:
         "# Daily Open-Source Radar",
         "",
         f"- Generated: {generated}",
-        "- Coverage: AI agents, MCP, automation, monitoring, Android/reverse engineering, data/blockchain, self-hosting, media, productivity, education, IoT/robotics.",
+        f"- Discovery mode: capability-gap driven ({len(SEARCHES)} configured gaps).",
         f"- Candidates: {len(projects)}",
         "- Source: GitHub public repository search API.",
         "- Safety: metadata-only discovery; no cloning, execution, dependency installation, auto-merge, or automatic integration.",
@@ -169,6 +166,7 @@ def main() -> int:
             f"### [{item['name']}]({item['url']})",
             f"- Score: {item['score']} | Stars: {item['stars']} | Language: {item['language'] or 'unknown'} | License: {item['license']}",
             f"- Updated: {item['pushed_at'] or 'unknown'} | Areas: {categories}",
+            f"- Capability gaps: {', '.join(item['capability_gaps'])}",
             f"- Why surfaced: {'; '.join(item['evidence'])}",
             f"- Description: {desc[:350]}",
             "- Decision: candidate only; not integrated.",
@@ -178,6 +176,7 @@ def main() -> int:
         lines.extend(["No candidates passed the metadata filters in this run.", ""])
     lines.extend([
         "## Integration gate",
+        "Searches are generated from config/capability_gaps.json. Update that registry when real execution gaps change; do not expand searches merely to increase candidate counts.",
         "A candidate may be integrated only after checking capability fit, license compatibility, repository health, security advisories and dependency chain, documentation/tests, runtime cost, integration effort, and duplication with existing adapters.",
         "A review-approved candidate is integrated through a separate change with tests and a rollback path. Never execute unknown repository code in the discovery job."
     ])

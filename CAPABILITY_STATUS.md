@@ -15,7 +15,7 @@ A successful agent step is not equivalent to a completed task. A task is complet
 
 | Capability | Status | What is actually evidenced | What is not established |
 |---|---|---|---|
-| GitHub Actions validation and deterministic routing | partial | Workflow and Python unit tests exist; the repository has routing tests. | Semantic intent understanding, robust negation, compound-intent resolution, or task planning. |
+| GitHub Actions validation and task routing | partial | Deterministic keyword fast path, optional registry-constrained Ollama L1 fallback, and mocked fallback/approval-isolation tests exist; PR #24 CI passed. | L1 is disabled by default and has not been validated against live model outputs; compound-intent planning and DAG execution remain absent. |
 | Bounded Ollama + Aider code/document edits | partial | A smoke task has demonstrated a small file edit and artifact/patch generation. | Reliable complex repository work, semantic acceptance, durable execution, or guaranteed PR creation. |
 | Open-source metadata radar | verified | Scheduled run [49672695476](https://github.com/wjw67510/ai-command-center/actions/runs/49672695476) completed and uploaded the `daily-open-source-radar` artifact. It reported 116 metadata candidates; it did not execute or integrate candidate code. | Candidate quality, automatic adoption, code execution, or commercial value. |
 | Cross-repository dispatch to Solana and REA | partial | Both target repositories contain receiver workflows and are registered. | End-to-end dispatch, task-correlated result return, artifact verification, and PR delivery. |
@@ -31,7 +31,7 @@ A successful agent step is not equivalent to a completed task. A task is complet
 
 ## Known delivery and safety gaps
 
-1. The current classifier and project router use keyword matching; they are not semantic NLU.
+1. L0 keyword routing remains deterministic. An optional Ollama L1 semantic fallback is implemented but disabled by default pending live accuracy and runtime evaluation.
 2. The current executor can write within a repository checkout. A prompt and path-pattern checks are not a complete sandbox.
 3. The current cross-repository workflow correlates target runs by display title. It should be replaced with an explicit task/correlation ID in a machine-readable receipt.
 4. Aider success, a pushed branch, or an uploaded artifact must not independently mark a task complete.
