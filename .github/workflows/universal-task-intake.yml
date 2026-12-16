@@ -131,7 +131,7 @@ jobs:
                 fi
               fi
               if ollama list | grep -F "$ROUTER_LLM_MODEL" >/dev/null; then
-                ROUTER_LLM=1 result="$(python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
+                result="$(ROUTER_LLM=1 python scripts/classify_task.py --goal "$TASK_GOAL" --capabilities config/capabilities.json --departments config/departments.json --projects config/projects.json)"
               fi
             fi
           fi
