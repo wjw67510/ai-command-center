@@ -29,7 +29,11 @@ on:
         description: "Result of a preceding project qualification job"
         required: false
         type: string
-        default: "not-run"
+        default: "not-run"      task_id:
+        description: "Stable task correlation ID supplied by the command center"
+        required: false
+        type: string
+        default: ""
     outputs:
       report:
         description: "Markdown result report"
@@ -203,6 +207,24 @@ jobs:
           gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
             --title "$title" \
             --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging."
+      - name: Write machine-readable task receipt
+        if: always()
+        shell: bash
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          TASK_GOAL: ${{ inputs.task_goal }}
+          TASK_MODE: ${{ inputs.mode }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python scripts/write_task_receipt.py
+      - name: Upload machine-readable task receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-center-receipt-${{ inputs.task_id || github.run_id }}
+          path: command-center-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload AI agent patch and deliverables
         if: always() && inputs.mode == 'ai-agent'
         uses: actions/upload-artifact@v4
