@@ -88,7 +88,7 @@ def main() -> int:
         errors.append("no pull request or non-empty deliverable was evidenced")
     if errors:
         print("Task receipt verification failed:", file=sys.stderr)
-        print("\\n".join(errors), file=sys.stderr)
+        print("\n".join(errors), file=sys.stderr)
         return 5
     print("Verified task identity, successful execution, and concrete delivered evidence.")
     return 0
