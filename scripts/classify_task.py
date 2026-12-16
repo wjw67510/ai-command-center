@@ -55,7 +55,10 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
         enabled = (os.getenv("ROUTER_LLM", "0").casefold() in {"1", "true", "yes"}) if llm_enabled is None else llm_enabled
         if enabled and projects is not None:
             try:
-                from scripts.llm_classify import classify as classify_semantically
+                try:
+                    from .llm_classify import classify as classify_semantically
+                except ImportError:
+                    from llm_classify import classify as classify_semantically
                 semantic = classify_semantically(goal, capabilities, departments, projects)
                 valid_domains = {item.get("id") for item in capabilities.get("domains", [])}
                 valid_departments = {item.get("id") for item in departments.get("departments", [])}
