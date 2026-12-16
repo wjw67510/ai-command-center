@@ -65,6 +65,7 @@ jobs:
             *) echo "Unsupported task mode: $MODE" >&2; exit 2 ;;
           esac
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/config/projects.json -o "${RUNNER_TEMP}/projects.json"
+          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/validate_agent_paths.py -o "${RUNNER_TEMP}/validate_agent_paths.py"
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -161,7 +162,7 @@ jobs:
           done
           git diff --check
           git add -N -A
-          python scripts/validate_agent_paths.py "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY"
+          python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY"
           git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
           if [ -s "${RUNNER_TEMP}/ai-agent.patch" ]; then
