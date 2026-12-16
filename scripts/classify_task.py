@@ -72,13 +72,13 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
                     and semantic.get("project_id") in valid_projects | {"auto-detect"}
                     and (
                         not next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains")
-                        or domain in next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains", [])
+                        or semantic.get("domain") in next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains", [])
                         or "all" in next((d for d in departments.get("departments", []) if d.get("id") == semantic.get("department_id")), {}).get("domains", [])
                     )
                     and (
                         semantic.get("project_id") == "auto-detect"
                         or not next((p for p in projects.get("projects", []) if p.get("id") == semantic.get("project_id")), {}).get("domains")
-                        or domain in next((p for p in projects.get("projects", []) if p.get("id") == semantic.get("project_id")), {}).get("domains", [])
+                        or semantic.get("domain") in next((p for p in projects.get("projects", []) if p.get("id") == semantic.get("project_id")), {}).get("domains", [])
                     )
                 ):
                     domain = semantic["domain"]
