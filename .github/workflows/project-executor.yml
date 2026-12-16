@@ -30,6 +30,11 @@ on:
         required: false
         type: string
         default: "not-run"
+      task_id:
+        description: "Stable task correlation ID supplied by the command center"
+        required: false
+        type: string
+        default: ""
     outputs:
       report:
         description: "Markdown result report"
@@ -61,6 +66,7 @@ jobs:
             *) echo "Unsupported task mode: $MODE" >&2; exit 2 ;;
           esac
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/config/projects.json -o "${RUNNER_TEMP}/projects.json"
+          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/validate_agent_paths.py -o "${RUNNER_TEMP}/validate_agent_paths.py"
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -156,6 +162,8 @@ jobs:
             sleep 3
           done
           git diff --check
+          git add -N -A
+          python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY"
           git diff --binary > "${RUNNER_TEMP}/ai-agent.patch"
           mkdir -p ai-agent-result
           if [ -s "${RUNNER_TEMP}/ai-agent.patch" ]; then
@@ -201,6 +209,24 @@ jobs:
           gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
             --title "$title" \
             --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging."
+      - name: Write machine-readable task receipt
+        if: always()
+        shell: bash
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          TASK_GOAL: ${{ inputs.task_goal }}
+          TASK_MODE: ${{ inputs.mode }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python scripts/write_task_receipt.py
+      - name: Upload machine-readable task receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-center-receipt-${{ inputs.task_id || github.run_id }}
+          path: command-center-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload AI agent patch and deliverables
         if: always() && inputs.mode == 'ai-agent'
         uses: actions/upload-artifact@v4
