@@ -166,6 +166,7 @@ def main() -> int:
             f"### [{item['name']}]({item['url']})",
             f"- Score: {item['score']} | Stars: {item['stars']} | Language: {item['language'] or 'unknown'} | License: {item['license']}",
             f"- Updated: {item['pushed_at'] or 'unknown'} | Areas: {categories}",
+            f"- Capability gaps: {', '.join(item['capability_gaps'])}",
             f"- Why surfaced: {'; '.join(item['evidence'])}",
             f"- Description: {desc[:350]}",
             "- Decision: candidate only; not integrated.",
