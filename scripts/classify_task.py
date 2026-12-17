@@ -33,6 +33,7 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
         hits = [word for word in keywords if word.casefold() in text]
         if hits:
             explicit.append((len(hits), max(map(len, hits)), domain, department, hits))
+    workstreams = []
     if explicit:
         explicit.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
         _, _, domain, department, hits = explicit[0]
@@ -40,6 +41,31 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
         required_capabilities = domain_entry.get("capabilities", [])
         reason = "keyword match: " + ", ".join(sorted(hits, key=len, reverse=True)[:4])
         readiness = "partial"
+
+        # Preserve every distinct domain hit instead of silently dropping
+        # secondary departments in compound natural-language requests.
+        seen_domains = set()
+        for _, _, matched_domain, matched_department, matched_hits in explicit:
+            if matched_domain in seen_domains:
+                continue
+            seen_domains.add(matched_domain)
+            matched_entry = next(
+                (d for d in capabilities.get("domains", []) if d.get("id") == matched_domain),
+                {},
+            )
+            matched_department_entry = next(
+                (d for d in departments.get("departments", []) if d.get("id") == matched_department),
+                {},
+            )
+            workstreams.append({
+                "domain": matched_domain,
+                "department_id": matched_department,
+                "department_name": matched_department_entry.get("name", matched_department),
+                "matched_keywords": sorted(matched_hits, key=len, reverse=True)[:5],
+                "required_capabilities": matched_entry.get("capabilities", []),
+                "role": "lead" if matched_domain == domain else "supporting",
+                "execution_status": "planned_not_executed",
+            })
     else:
         domain = "auto-detect"
         department = "command-office"
@@ -101,6 +127,17 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
     return {
         "domain": domain,
         "project_id_hint": locals().get("project_id_hint", "auto-detect"),
+        "workstreams": workstreams or [{
+            "domain": domain,
+            "department_id": department,
+            "department_name": department_entry.get("name", "总指挥办公室"),
+            "matched_keywords": [],
+            "required_capabilities": required_capabilities,
+            "role": "lead",
+            "execution_status": "planned_not_executed",
+        }],
+        "coordination_required": len(workstreams) > 1,
+        "decomposition_status": "multi_department_plan_only" if len(workstreams) > 1 else "single_department_or_coordinator",
         "department_id": department,
         "department_name": department_entry.get("name", "总指挥办公室"),
         "required_capabilities": required_capabilities,
