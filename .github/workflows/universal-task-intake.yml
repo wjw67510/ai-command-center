@@ -265,7 +265,7 @@ jobs:
 
   execute-local:
     needs: route
-    if: needs.route.outputs.dispatch_required == 'false' && needs.route.outputs.approval_required != 'true'
+    if: needs.route.outputs.dispatch_required == 'false' && needs.route.outputs.approval_required != 'true' && needs.route.outputs.coordination_required != 'true'
     uses: ./.github/workflows/project-executor.yml
     with:
       mode: ai-agent
@@ -278,7 +278,7 @@ jobs:
     permissions:
       contents: read
     needs: route
-    if: needs.route.outputs.dispatch_required == 'true' && needs.route.outputs.approval_required != 'true'
+    if: needs.route.outputs.dispatch_required == 'true' && needs.route.outputs.approval_required != 'true' && needs.route.outputs.coordination_required != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out command center receipt verifier
