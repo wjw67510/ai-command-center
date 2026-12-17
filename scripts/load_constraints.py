@@ -54,8 +54,8 @@ APPROVAL_RULES = {
     ],
 }
 NEGATIVE_INTENTS = {
-    "external_publishing": ["不要发布", "不发布", "暂不发布", "先不发布", "无需发布", "不需要发布", "仅起草", "只起草", "draft only", "do not publish", "dont publish", "draft only"],
-    "sending_messages": ["不要发送", "不发送", "暂不发送", "先不发送", "仅起草消息", "do not send", "dont send"],
+    "external_publishing": ["不要发布", "不发布", "不要发抖音", "不发抖音", "不要发到公众号", "不发到公众号", "暂不发布", "先不发布", "无需发布", "不需要发布", "仅起草", "只起草", "draft only", "do not publish", "dont publish"],
+    "sending_messages": ["不要发送", "不发送", "不要发消息", "不发消息", "不要发邮件", "不发邮件", "不要群发", "不群发", "暂不发送", "先不发送", "仅起草消息", "do not send", "dont send"],
     "spending_money": ["不要付款", "不付款", "不购买", "不要购买", "不要充值", "不充值", "不投广告", "不花钱", "do not pay", "dont pay", "do not purchase", "dont purchase"],
     "trading_or_wallet_signing": ["不要交易", "不交易", "不买入", "不要买入", "不卖出", "不要卖出", "不要签名", "不签名", "不要转账", "不转账", "只做研究", "do not trade", "dont trade"],
     "production_deployment": ["不要部署", "不部署", "不部署上线", "仅测试", "只做本地测试", "do not deploy", "dont deploy"],
