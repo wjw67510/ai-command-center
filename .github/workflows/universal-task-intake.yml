@@ -203,6 +203,19 @@ jobs:
             echo "## Multi-department execution readiness"
             cat department-plan/EXECUTION-READINESS.md
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build deterministic per-workstream routing manifest
+        if: steps.classify.outputs.coordination_required == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/route_workstreams.py \
+            --plan department-plan/plan.json \
+            --projects config/projects.json \
+            --capabilities config/capabilities.json \
+            --output-dir department-plan
+          {
+            echo "## Per-workstream routing (not dispatched)"
+            cat department-plan/WORKSTREAM-ROUTES.md
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload auditable multi-department plan
         if: steps.classify.outputs.coordination_required == 'true'
         uses: actions/upload-artifact@v4
