@@ -184,52 +184,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p department-plan
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          raw = os.environ["WORKSTREAMS_JSON"]
-          streams = json.loads(raw)
-          if not isinstance(streams, list) or len(streams) < 2:
-              raise SystemExit("A coordinated plan must contain at least two workstreams.")
-          required = {"domain", "department_id", "role", "execution_status"}
-          for index, item in enumerate(streams):
-              if not isinstance(item, dict) or not required.issubset(item):
-                  raise SystemExit(f"Workstream {index} is missing required fields.")
-              if item["execution_status"] != "planned_not_executed":
-                  raise SystemExit("Planning stage cannot claim execution.")
-          plan = {
-              "schema_version": 1,
-              "task_id": os.environ["TASK_ID"],
-              "task_goal": os.environ["TASK_GOAL"],
-              "lead_domain": os.environ["LEAD_DOMAIN"],
-              "coordination_status": "plan_created_execution_not_started",
-              "workstreams": streams,
-          }
-          Path("department-plan/plan.json").write_text(
-              json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-          )
-          lines = [
-              "# Multi-department task plan",
-              "",
-              f"- Task ID: {plan['task_id']}",
-              f"- Goal: {plan['task_goal']}",
-              f"- Lead domain: {plan['lead_domain']}",
-              "- Status: plan created; no department execution has started.",
-              "",
-              "| Role | Department | Domain | Required capabilities | Status |",
-              "|---|---|---|---|---|",
-          ]
-          for item in streams:
-              caps = ", ".join(item.get("required_capabilities", [])) or "Not registered"
-              lines.append(
-                  f"| {item['role']} | {item['department_id']} | {item['domain']} | {caps} | {item['execution_status']} |"
-              )
-          lines.extend(["", "## Execution boundary", "",
-                        "This artifact records decomposition only. It is not evidence of agent execution,",
-                        "cross-department completion, publication, deployment, or external side effects."])
-          Path("department-plan/PLAN.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-          PY
+          python scripts/build_department_plan.py \
+            --task-id "$TASK_ID" \
+            --task-goal "$TASK_GOAL" \
+            --lead-domain "$LEAD_DOMAIN" \
+            --workstreams-json "$WORKSTREAMS_JSON" \
+            --output-dir department-plan
           {
             echo "## Multi-department plan artifact"
             echo "A structured plan with explicit not-yet-executed status was generated."
