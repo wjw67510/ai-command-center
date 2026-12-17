@@ -41,6 +41,9 @@ def main() -> int:
     parser.add_argument("--task-id", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--parent-task-id")
+    parser.add_argument("--department-id")
+    parser.add_argument("--idempotency-key")
     parser.add_argument("--pr-metadata", help="Live GitHub metadata for a claimed PR")
     parser.add_argument("--require-constraints", action="store_true", help="Require a valid constitution compliance block.")
     args = parser.parse_args()
@@ -66,6 +69,14 @@ def main() -> int:
     }
     for key, value in expected.items():
         if receipt.get(key) != value:
+            errors.append(f"{key}: expected {value!r}, got {receipt.get(key)!r}")
+    optional_identity = {
+        "parent_task_id": args.parent_task_id,
+        "department_id": args.department_id,
+        "idempotency_key": args.idempotency_key,
+    }
+    for key, value in optional_identity.items():
+        if value is not None and receipt.get(key) != value:
             errors.append(f"{key}: expected {value!r}, got {receipt.get(key)!r}")
 
     expected_url = f"https://github.com/{args.repository}/actions/runs/{args.run_id}"
