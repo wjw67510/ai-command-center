@@ -57,3 +57,12 @@ For a multi-department task, the intake now prepares a machine-readable first-wa
 The preparation step is deliberately separate from dispatch. It does not send repository events, mint credentials, or claim that any department started. Before enabling fan-out, the coordinator must use a least-privilege installation token for each exact target, correlate the target workflow by the child task ID, download the command-center-receipt-<task-id> artifact, and validate the receipt against the target repository and workflow run. A GitHub dispatch HTTP 202 response or artifact name alone is not completion evidence.
 
 This first-wave manifest is a scheduling input, not the complete multi-wave DAG runner. Dependent workstreams remain waiting until an orchestrator consumes verified dependency receipts and schedules the next eligible wave. The existing single-project dispatch path remains separate.
+
+
+## Parallel first-wave execution
+
+The universal intake can now fan out the prepared first-wave matrix as independent GitHub Actions matrix jobs (up to four concurrently). Each job mints a short-lived GitHub App token scoped to exactly one registered target repository, sends one child task with its parent ID, deterministic child ID, department, domain, and idempotency key, then correlates the target run by repository, workflow path, run title, and dispatch time. A pre-dispatch lookup refuses to send again when a target run already exists for that child task ID.
+
+A target run is not accepted as complete merely because `repository_dispatch` returned successfully. The coordinator waits for the correlated target workflow to finish, requires a receipt artifact and AI-agent deliverables artifact, downloads both, and runs the central receipt verifier against the target repository, run ID, task ID, delivery evidence, and constraints block. Each department is isolated: one failed matrix child does not cancel the other children, but the overall fan-out job remains failed unless every eligible child verifies.
+
+Only dependency-free first-wave workstreams are dispatched. Dependent workstreams remain waiting; this implementation does not yet launch later DAG waves. It also deliberately does not auto-retry a child whose target run already exists: the idempotency guard prevents duplicate execution, while a durable retry ledger and explicit retry-attempt model remain follow-up work. If the GitHub App credentials or target installation are missing, token creation fails and no target execution is claimed.
