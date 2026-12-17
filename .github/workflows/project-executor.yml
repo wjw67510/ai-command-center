@@ -78,6 +78,24 @@ jobs:
           if repository not in allowed:
               raise SystemExit(f"Repository is not registered in AI Command Center: {repository}")
           PY
+      - name: Enforce central approval gates before any execution
+        shell: bash
+        env:
+          TASK_GOAL: ${{ inputs.task_goal }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH="${RUNNER_TEMP}" python - <<'PY'
+          import os
+          from load_constraints import requires_approval
+
+          goal = os.environ.get("TASK_GOAL", "")
+          required, gates = requires_approval(goal)
+          if required:
+              print("BLOCKED: explicit human approval is required before execution.")
+              print("Approval gates: " + ", ".join(gates))
+              raise SystemExit(78)
+          print("Central approval gate check passed; no protected side effect was requested.")
+          PY
       - name: Run meme researcher unit tests
         if: inputs.mode == 'tests' && github.repository == 'wjw67510/solana-meme-ai-researcher'
         run: |
