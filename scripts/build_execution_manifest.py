@@ -56,6 +56,8 @@ def build_manifest(plan: dict[str, Any], departments: dict[str, Any],
             "blockers": reasons,
         })
     ready_count = sum(row["readiness"] == "ready" for row in rows)
+    blocked_count = sum(row["readiness"] == "blocked" for row in rows)
+    mapping_count = sum(row["readiness"] == "adapter_mapping_required" for row in rows)
     return {
         "schema_version": 1,
         "task_id": str(plan.get("task_id", "")),
@@ -63,7 +65,8 @@ def build_manifest(plan: dict[str, Any], departments: dict[str, Any],
         "execution_started": False,
         "workstream_count": len(rows),
         "ready_count": ready_count,
-        "blocked_count": len(rows) - ready_count,
+        "blocked_count": blocked_count,
+        "adapter_mapping_required_count": mapping_count,
         "workstreams": rows,
         "policy": "A plan or readiness manifest is not execution evidence. Only an exact, verified adapter binding may mark a workstream ready.",
     }
