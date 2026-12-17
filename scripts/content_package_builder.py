@@ -63,7 +63,7 @@ def build_douyin_outline(article: str) -> list[str]:
     candidates = [
         part.strip()
         for part in re.split(r"(?<=[。！？；.!?;])", normalized)
-        if len(part.strip()) >= 8
+        if part.strip()
     ]
     if not candidates:
         candidates = [normalized] if normalized else []
