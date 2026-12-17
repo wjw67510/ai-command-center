@@ -54,6 +54,9 @@ jobs:
       task_domain: ${{ steps.classify.outputs.domain }}
       deliverable_format: ${{ steps.task.outputs.format }}
       department_id: ${{ steps.classify.outputs.department_id }}
+      workstreams_json: ${{ steps.classify.outputs.workstreams_json }}
+      coordination_required: ${{ steps.classify.outputs.coordination_required }}
+      decomposition_status: ${{ steps.classify.outputs.decomposition_status }}
       approval_required: ${{ steps.classify.outputs.approval_required }}
       approval_gates: ${{ steps.classify.outputs.approval_gates }}
     steps:
@@ -150,7 +153,7 @@ jobs:
           if [ -n "$REQUESTED_DOMAIN" ] && [ "$REQUESTED_DOMAIN" != "auto-detect" ]; then
             result="$(python -c 'import json,sys; d=json.load(sys.stdin); d["domain"]=sys.argv[1]; print(json.dumps(d,ensure_ascii=False))' "$REQUESTED_DOMAIN" <<< "$result")"
           fi
-          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("project_id_hint="+d.get("project_id_hint","auto-detect")); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
+          python -c 'import json,sys; d=json.load(sys.stdin); print("domain="+d["domain"]); print("department_id="+d["department_id"]); print("project_id_hint="+d.get("project_id_hint","auto-detect")); print("workstreams_json="+json.dumps(d.get("workstreams",[]),ensure_ascii=False,separators=(",",":"))); print("coordination_required="+str(bool(d.get("coordination_required",False))).lower()); print("decomposition_status="+d.get("decomposition_status","single_department_or_coordinator")); print("approval_required="+str(d["approval_required"]).lower()); print("approval_gates="+",".join(d["approval_gates"]))' <<< "$result" >> "$GITHUB_OUTPUT"
           {
             echo "## Task classification"
             echo "$result" | python -m json.tool
@@ -171,6 +174,34 @@ jobs:
           result="$(python scripts/route_task.py --registry config/projects.json --goal "$TASK_GOAL" --project "$selected_project" --domain "$TASK_DOMAIN")"
           python -c 'import json,sys; d=json.load(sys.stdin); [print(f"{k}={str(d[v]).lower() if isinstance(d[v], bool) else d[v]}") for k,v in [("project_id","project_id"),("repository","repository"),("repository_owner","repository_owner"),("repository_name","repository_name"),("dispatch_required","dispatch_required")]]' <<< "$result" >> "$GITHUB_OUTPUT"
           echo "Routing decision: $result" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build auditable multi-department plan
+        if: steps.classify.outputs.coordination_required == 'true'
+        env:
+          TASK_ID: ${{ github.run_id }}
+          TASK_GOAL: ${{ steps.task.outputs.goal }}
+          LEAD_DOMAIN: ${{ steps.classify.outputs.domain }}
+          WORKSTREAMS_JSON: ${{ steps.classify.outputs.workstreams_json }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/build_department_plan.py \
+            --task-id "$TASK_ID" \
+            --task-goal "$TASK_GOAL" \
+            --lead-domain "$LEAD_DOMAIN" \
+            --workstreams-json "$WORKSTREAMS_JSON" \
+            --output-dir department-plan
+          {
+            echo "## Multi-department plan artifact"
+            echo "A structured plan with explicit not-yet-executed status was generated."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload auditable multi-department plan
+        if: steps.classify.outputs.coordination_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: department-plan-${{ github.run_id }}
+          path: department-plan/
+          if-no-files-found: error
+          retention-days: 30
 
 
   approval-hold:

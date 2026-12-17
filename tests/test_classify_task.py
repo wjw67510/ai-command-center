@@ -46,6 +46,31 @@ class TaskClassificationTests(unittest.TestCase):
         result = classify("起草一篇公众号文章，不要发布", self.capabilities, self.departments)
         self.assertFalse(result["approval_required"])
 
+    def test_compound_request_preserves_multiple_department_workstreams(self):
+        result = classify(
+            "研究 Solana 新币，写一篇文章并制作短视频",
+            self.capabilities,
+            self.departments,
+        )
+        self.assertEqual(result["domain"], "finance_crypto")
+        self.assertTrue(result["coordination_required"])
+        self.assertEqual(result["decomposition_status"], "multi_department_plan_only")
+        self.assertEqual(
+            [item["domain"] for item in result["workstreams"]],
+            ["finance_crypto", "video_audio", "content"],
+        )
+        self.assertEqual(result["workstreams"][0]["role"], "lead")
+        self.assertTrue(all(
+            item["execution_status"] == "planned_not_executed"
+            for item in result["workstreams"]
+        ))
+
+    def test_single_domain_request_does_not_create_fake_supporting_departments(self):
+        result = classify("写一篇公众号文章", self.capabilities, self.departments)
+        self.assertFalse(result["coordination_required"])
+        self.assertEqual(len(result["workstreams"]), 1)
+        self.assertEqual(result["workstreams"][0]["domain"], "content")
+
     def test_unknown_task_stays_with_command_office(self):
         result = classify("帮我处理一个暂时说不清的任务", self.capabilities, self.departments)
         self.assertEqual(result["department_id"], "command-office")
