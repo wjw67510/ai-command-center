@@ -444,3 +444,181 @@ jobs:
             args+=(--pr-metadata "$receipt_dir/pr-metadata.json")
           fi
           python scripts/verify_task_receipt.py "${args[@]}" --require-constraints
+
+
+  dispatch-workstreams:
+    name: Dispatch ${D}{{ matrix.department_id }} to ${D}{{ matrix.repository }}
+    needs: route
+    if: needs.route.outputs.coordination_required == 'true' && needs.route.outputs.approval_required != 'true' && needs.route.outputs.workstream_matrix != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${D}{{ fromJSON(needs.route.outputs.workstream_matrix) }}
+    steps:
+      - name: Check out receipt verifier
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create short-lived token for this exact target repository
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${D}{{ vars.CROSS_REPO_APP_ID }}
+          private-key: ${D}{{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          owner: ${D}{{ matrix.repository_owner }}
+          repositories: ${D}{{ matrix.repository_name }}
+          permission-contents: write
+          permission-actions: read
+      - name: Dispatch this workstream
+        id: dispatch
+        uses: actions/github-script@v7
+        env:
+          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
+          TASK_ID: ${D}{{ matrix.task_id }}
+          PARENT_TASK_ID: ${D}{{ matrix.parent_task_id }}
+          IDEMPOTENCY_KEY: ${D}{{ matrix.idempotency_key }}
+          DEPARTMENT_ID: ${D}{{ matrix.department_id }}
+          TASK_DOMAIN: ${D}{{ matrix.domain }}
+          TASK_GOAL: ${D}{{ matrix.task_goal }}
+        with:
+          github-token: ${D}{{ steps.app-token.outputs.token }}
+          script: |
+            const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            const dispatchedAt = new Date().toISOString();
+            await github.rest.repos.createDispatchEvent({
+              owner, repo,
+              event_type: "ai-command-center-task",
+              client_payload: {
+                source_repository: context.repo.owner + "/" + context.repo.repo,
+                task_id: process.env.TASK_ID,
+                parent_task_id: process.env.PARENT_TASK_ID,
+                idempotency_key: process.env.IDEMPOTENCY_KEY,
+                department_id: process.env.DEPARTMENT_ID,
+                task_goal: process.env.TASK_GOAL,
+                task_domain: process.env.TASK_DOMAIN,
+                deliverable_format: "report",
+                source_run_url: process.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId
+              }
+            });
+            core.setOutput("dispatched_at", dispatchedAt);
+            await core.summary.addHeading("Workstream dispatch accepted")
+              .addText("Target: " + process.env.TARGET_REPOSITORY)
+              .addText("Department: " + process.env.DEPARTMENT_ID)
+              .addText("Parent task: " + process.env.PARENT_TASK_ID)
+              .addText("Child task: " + process.env.TASK_ID)
+              .addText("An accepted event is not proof of execution; receipt verification follows.")
+              .write();
+      - name: Wait for the exact target workflow and require success
+        id: wait-target
+        timeout-minutes: 48
+        uses: actions/github-script@v7
+        env:
+          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
+          TASK_ID: ${D}{{ matrix.task_id }}
+          DISPATCHED_AT: ${D}{{ steps.dispatch.outputs.dispatched_at }}
+        with:
+          github-token: ${D}{{ steps.app-token.outputs.token }}
+          script: |
+            const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            const taskId = process.env.TASK_ID;
+            const expectedTitle = "AI Command Center task " + taskId;
+            const expectedPath = ".github/workflows/ai-command-center.yml";
+            const dispatchedAt = Date.parse(process.env.DISPATCHED_AT);
+            if (!Number.isFinite(dispatchedAt)) {
+              core.setFailed("Missing or invalid dispatch timestamp.");
+              return;
+            }
+            const deadline = Date.now() + 47 * 60 * 1000;
+            let targetRun = null;
+            while (Date.now() < deadline) {
+              const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+                owner, repo, event: "repository_dispatch", per_page: 100
+              });
+              const matches = data.workflow_runs.filter(run =>
+                run.event === "repository_dispatch" &&
+                run.path === expectedPath &&
+                run.display_title === expectedTitle &&
+                Date.parse(run.created_at) >= dispatchedAt - 120000
+              );
+              if (matches.length > 1) {
+                core.setFailed("Ambiguous target correlation: multiple runs match child task " + taskId + ".");
+                return;
+              }
+              targetRun = matches[0] || null;
+              if (targetRun && targetRun.status === "completed") break;
+              await new Promise(resolve => setTimeout(resolve, 20000));
+            }
+            if (!targetRun) {
+              core.setFailed("No target workflow run was found for child task " + taskId + ". Event acceptance is not execution evidence.");
+              return;
+            }
+            if (targetRun.status !== "completed") {
+              core.setFailed("Target workflow timed out: " + targetRun.html_url);
+              return;
+            }
+            const { data: artifactData } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner, repo, run_id: targetRun.id, per_page: 100
+            });
+            const artifacts = artifactData.artifacts || [];
+            const receiptName = "command-center-receipt-" + taskId;
+            if (!artifacts.some(a => a.name === receiptName && !a.expired)) {
+              core.setFailed("Target run did not upload " + receiptName);
+              return;
+            }
+            if (!artifacts.some(a => a.name === "ai-agent-deliverables" && !a.expired)) {
+              core.setFailed("Target run did not upload ai-agent-deliverables.");
+              return;
+            }
+            core.setOutput("target_run_id", String(targetRun.id));
+            core.setOutput("target_run_url", targetRun.html_url);
+            core.setOutput("target_conclusion", targetRun.conclusion || "unknown");
+            await core.summary.addHeading("Target workflow completed")
+              .addText("Run: " + targetRun.html_url)
+              .addText("Conclusion: " + targetRun.conclusion)
+              .write();
+            if (targetRun.conclusion !== "success") {
+              core.setFailed("Target workflow concluded " + targetRun.conclusion + ".");
+            }
+      - name: Download target receipt and deliverables
+        if: success()
+        env:
+          GH_TOKEN: ${D}{{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
+          TARGET_RUN_ID: ${D}{{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${D}{{ matrix.task_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${D}{RUNNER_TEMP}/receipt" "${D}{RUNNER_TEMP}/evidence"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "${D}{RUNNER_TEMP}/receipt"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "${D}{RUNNER_TEMP}/evidence"
+      - name: Verify receipt identity and delivered evidence
+        if: success()
+        env:
+          GH_TOKEN: ${D}{{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
+          TARGET_RUN_ID: ${D}{{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${D}{{ matrix.task_id }}
+        run: |
+          set -euo pipefail
+          receipt="${D}{RUNNER_TEMP}/receipt/receipt.json"
+          test -s "$receipt"
+          pr_url="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request_url") or "")' "$receipt")"
+          args=(--receipt "$receipt" --artifact-dir "${D}{RUNNER_TEMP}/evidence" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID" --require-constraints)
+          if [ -n "$pr_url" ]; then
+            pr_number="${D}{pr_url##*/}"
+            gh pr view "$pr_number" --repo "$TARGET_REPOSITORY" --json url,state,headRefName,isDraft > "${D}{RUNNER_TEMP}/receipt/pr-metadata.json"
+            args+=(--pr-metadata "${D}{RUNNER_TEMP}/receipt/pr-metadata.json")
+          fi
+          python scripts/verify_task_receipt.py "${D}{args[@]}"
+          {
+            echo "## Verified workstream receipt"
+            echo "- Department: ${D}{{ matrix.department_id }}"
+            echo "- Repository: $TARGET_REPOSITORY"
+            echo "- Child task: $TASK_ID"
+            echo "- Target run: ${D}{{ steps.wait-target.outputs.target_run_url }}"
+            echo "- Receipt: verified"
+          } >> "$GITHUB_STEP_SUMMARY"
