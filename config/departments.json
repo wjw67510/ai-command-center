@@ -8,20 +8,146 @@
     "rule": "A department is a logical specialist module, not a new repository. All requests enter the central command center; execution uses registered adapters and only routes to another repository when the task genuinely requires that project's code or data."
   },
   "departments": [
-    {"id":"command-office","name":"总指挥办公室","purpose":"接收自然语言命令、识别意图、拆解任务、分配部门、协调依赖、验收和汇总交付","domains":["all"],"status":"partial_keyword_router_no_planner_or_multi_agent"},
-    {"id":"research-intelligence","name":"研究情报部","purpose":"公开资料检索、开源项目发现、事实核验、竞品与趋势研究","domains":["research","data","education"],"status":"partial_metadata_research_radar_only"},
-    {"id":"content-publishing","name":"内容宣传部","purpose":"头条、公众号、短视频平台等内容选题、核实、写作、排版和发布准备","domains":["content","marketing"],"status":"execution_adapter_missing"},
-    {"id":"creative-studio","name":"视觉与影音制作部","purpose":"图片设计、视频脚本、分镜、配音方案、剪辑与字幕制作","domains":["image","video_audio"],"status":"execution_adapter_missing"},
-    {"id":"software-engineering","name":"软件研发部","purpose":"网站、后端、API、脚本、自动化程序的设计、编码、测试和维护","domains":["software","automation"],"status":"partial_bounded_github_actions_agent"},
-    {"id":"mobile-app-lab","name":"移动应用部","purpose":"Android、APK、应用资源、构建与兼容性分析","domains":["web_mobile","software"],"status":"execution_adapter_missing"},
-    {"id":"cybersecurity-audit","name":"安全审计与逆向部","purpose":"授权范围内网页、API、JS、APK、Electron 和原生程序分析","domains":["security","web_mobile"],"status":"partial_specialist_project_exists_central_e2e_unverified"},
-    {"id":"data-observatory","name":"数据与监控部","purpose":"数据采集、清洗、分析、可视化、定时监测与异常提醒","domains":["data","automation"],"status":"execution_adapter_missing"},
-    {"id":"business-services","name":"商业办公部","purpose":"文档、表格、演示、流程、客户支持与内部办公自动化","domains":["business","content"],"status":"drafting_only_connectors_not_verified"},
-    {"id":"commerce-marketing","name":"电商与市场运营部","purpose":"商品研究、营销策划、活动素材、客户旅程和运营分析","domains":["business","marketing","data"],"status":"execution_adapter_missing"},
-    {"id":"finance-chain-research","name":"金融与链上研究部","purpose":"市场资料、链上数据、风险研究和投资组合信息分析；不自动交易或签名","domains":["finance_crypto","data"],"status":"specialist_project_registered_routed_e2e_unverified"},
-    {"id":"education-knowledge","name":"教育知识部","purpose":"课程、学习计划、知识库、培训材料和评估","domains":["education","content"],"status":"drafting_only_no_specialist_execution_adapter"},
-    {"id":"automation-integration","name":"自动化与外联部","purpose":"MCP、API、浏览器工作流、通知、计划任务和跨系统集成","domains":["automation","software"],"status":"execution_adapter_missing"},
-    {"id":"device-robotics","name":"设备与机器人部","purpose":"IoT 设备研究、遥测、仿真和受控设备工作流设计","domains":["iot_robotics"],"status":"research_and_design_only"}
+    {
+      "id": "command-office",
+      "name": "总指挥办公室",
+      "purpose": "接收自然语言命令、识别意图、拆解任务、分配部门、协调依赖、验收和汇总交付",
+      "domains": [
+        "all"
+      ],
+      "status": "partial_keyword_router_no_planner_or_multi_agent"
+    },
+    {
+      "id": "research-intelligence",
+      "name": "研究情报部",
+      "purpose": "公开资料检索、开源项目发现、事实核验、竞品与趋势研究",
+      "domains": [
+        "research",
+        "data",
+        "education"
+      ],
+      "status": "partial_metadata_research_radar_only"
+    },
+    {
+      "id": "content-publishing",
+      "name": "内容宣传部",
+      "purpose": "头条、公众号、短视频平台等内容选题、核实、写作、排版和发布准备",
+      "domains": [
+        "content",
+        "marketing"
+      ],
+      "status": "partial_evidence_first_draft_packager_no_research_or_publish_adapter"
+    },
+    {
+      "id": "creative-studio",
+      "name": "视觉与影音制作部",
+      "purpose": "图片设计、视频脚本、分镜、配音方案、剪辑与字幕制作",
+      "domains": [
+        "image",
+        "video_audio"
+      ],
+      "status": "execution_adapter_missing"
+    },
+    {
+      "id": "software-engineering",
+      "name": "软件研发部",
+      "purpose": "网站、后端、API、脚本、自动化程序的设计、编码、测试和维护",
+      "domains": [
+        "software",
+        "automation"
+      ],
+      "status": "partial_bounded_github_actions_agent"
+    },
+    {
+      "id": "mobile-app-lab",
+      "name": "移动应用部",
+      "purpose": "Android、APK、应用资源、构建与兼容性分析",
+      "domains": [
+        "web_mobile",
+        "software"
+      ],
+      "status": "execution_adapter_missing"
+    },
+    {
+      "id": "cybersecurity-audit",
+      "name": "安全审计与逆向部",
+      "purpose": "授权范围内网页、API、JS、APK、Electron 和原生程序分析",
+      "domains": [
+        "security",
+        "web_mobile"
+      ],
+      "status": "partial_specialist_project_exists_central_e2e_unverified"
+    },
+    {
+      "id": "data-observatory",
+      "name": "数据与监控部",
+      "purpose": "数据采集、清洗、分析、可视化、定时监测与异常提醒",
+      "domains": [
+        "data",
+        "automation"
+      ],
+      "status": "execution_adapter_missing"
+    },
+    {
+      "id": "business-services",
+      "name": "商业办公部",
+      "purpose": "文档、表格、演示、流程、客户支持与内部办公自动化",
+      "domains": [
+        "business",
+        "content"
+      ],
+      "status": "drafting_only_connectors_not_verified"
+    },
+    {
+      "id": "commerce-marketing",
+      "name": "电商与市场运营部",
+      "purpose": "商品研究、营销策划、活动素材、客户旅程和运营分析",
+      "domains": [
+        "business",
+        "marketing",
+        "data"
+      ],
+      "status": "execution_adapter_missing"
+    },
+    {
+      "id": "finance-chain-research",
+      "name": "金融与链上研究部",
+      "purpose": "市场资料、链上数据、风险研究和投资组合信息分析；不自动交易或签名",
+      "domains": [
+        "finance_crypto",
+        "data"
+      ],
+      "status": "specialist_project_registered_routed_e2e_unverified"
+    },
+    {
+      "id": "education-knowledge",
+      "name": "教育知识部",
+      "purpose": "课程、学习计划、知识库、培训材料和评估",
+      "domains": [
+        "education",
+        "content"
+      ],
+      "status": "drafting_only_no_specialist_execution_adapter"
+    },
+    {
+      "id": "automation-integration",
+      "name": "自动化与外联部",
+      "purpose": "MCP、API、浏览器工作流、通知、计划任务和跨系统集成",
+      "domains": [
+        "automation",
+        "software"
+      ],
+      "status": "execution_adapter_missing"
+    },
+    {
+      "id": "device-robotics",
+      "name": "设备与机器人部",
+      "purpose": "IoT 设备研究、遥测、仿真和受控设备工作流设计",
+      "domains": [
+        "iot_robotics"
+      ],
+      "status": "research_and_design_only"
+    }
   ],
   "shared_services": [
     "single_task_inbox",
@@ -35,7 +161,19 @@
     "artifact_and_result_center",
     "audit_log_and_cost_tracking"
   ],
-  "task_states": ["received","classified","planned","waiting_for_approval","queued","running","verifying","completed","partially_completed","blocked","failed"],
+  "task_states": [
+    "received",
+    "classified",
+    "planned",
+    "waiting_for_approval",
+    "queued",
+    "running",
+    "verifying",
+    "completed",
+    "partially_completed",
+    "blocked",
+    "failed"
+  ],
   "approval_required_for": [
     "external_publishing",
     "sending_messages",
