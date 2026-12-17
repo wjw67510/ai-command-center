@@ -640,6 +640,7 @@ jobs:
           test -s "$receipt"
           pr_url="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request_url") or "")' "$receipt")"
           args=(--receipt "$receipt" --artifact-dir "${RUNNER_TEMP}/evidence" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID" --require-constraints)
+          args+=(--parent-task-id "${{ matrix.parent_task_id }}" --department-id "${{ matrix.department_id }}" --idempotency-key "${{ matrix.idempotency_key }}")
           if [ -n "$pr_url" ]; then
             pr_number="${pr_url##*/}"
             gh pr view "$pr_number" --repo "$TARGET_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/receipt/pr-metadata.json"
