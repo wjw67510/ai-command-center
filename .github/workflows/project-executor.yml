@@ -35,6 +35,21 @@ on:
         required: false
         type: string
         default: ""
+      parent_task_id:
+        description: "Parent coordinator task ID"
+        required: false
+        type: string
+        default: ""
+      department_id:
+        description: "Assigned command-center department"
+        required: false
+        type: string
+        default: ""
+      idempotency_key:
+        description: "Stable child dispatch idempotency key"
+        required: false
+        type: string
+        default: ""
     outputs:
       report:
         description: "Markdown result report"
@@ -271,6 +286,9 @@ jobs:
         shell: bash
         env:
           TASK_ID: ${{ inputs.task_id }}
+          PARENT_TASK_ID: ${{ inputs.parent_task_id }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
           TASK_GOAL: ${{ inputs.task_goal }}
           TASK_MODE: ${{ inputs.mode }}
           JOB_STATUS: ${{ job.status }}
@@ -282,10 +300,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TASK_ID: ${{ inputs.task_id }}
+          PARENT_TASK_ID: ${{ inputs.parent_task_id }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
         run: |
           set -euo pipefail
           task_id="${TASK_ID:-$GITHUB_RUN_ID}"
           args=(--receipt command-center-receipt/receipt.json --artifact-dir "$GITHUB_WORKSPACE" --task-id "$task_id" --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID")
+          [ -z "$PARENT_TASK_ID" ] || args+=(--parent-task-id "$PARENT_TASK_ID")
+          [ -z "$DEPARTMENT_ID" ] || args+=(--department-id "$DEPARTMENT_ID")
+          [ -z "$IDEMPOTENCY_KEY" ] || args+=(--idempotency-key "$IDEMPOTENCY_KEY")
           if [ -s ai-agent-result/PR_URL.txt ]; then
             pr_url="$(cat ai-agent-result/PR_URL.txt)"
             gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/pr-metadata.json"
