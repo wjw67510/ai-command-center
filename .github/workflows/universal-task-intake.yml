@@ -222,11 +222,11 @@ jobs:
         if: steps.classify.outputs.coordination_required == 'true'
         run: |
           set -euo pipefail
-          python scripts/prepare_workstream_dispatch.py \\
-            --routes department-plan/workstream-routes.json \\
-            --plan department-plan/plan.json \\
-            --projects config/projects.json \\
-            --output department-plan/dispatch-readiness.json \\
+          python scripts/prepare_workstream_dispatch.py \
+            --routes department-plan/workstream-routes.json \
+            --plan department-plan/plan.json \
+            --projects config/projects.json \
+            --output department-plan/dispatch-readiness.json \
             --github-output "$GITHUB_OUTPUT"
           {
             echo "## First-wave dispatch readiness"
