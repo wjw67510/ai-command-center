@@ -48,3 +48,12 @@ The workflow mints an expiring installation token limited to the selected target
 A successful dispatch API response is not completion. The central Actions-only route waits for the matching target run and reports its conclusion, run URL, and artifact metadata. For ChatGPT command branches, the assistant verifies the target run, artifact, and review PR directly through the connected GitHub integration.
 
 GitHub-hosted runners are temporary jobs, not persistent 24/7 workers. No credentials are provisioned by code. Without the App variable/secret, remote dispatch stops with a clear blocker. No PAT is embedded, no secrets are printed, and no permissions are widened automatically.
+
+
+## Coordinated workstream dispatch readiness
+
+For a multi-department task, the intake now prepares a machine-readable first-wave dispatch manifest from the dependency-aware routing report. Only workstreams with a verified registered project route and no dependencies are eligible for the first wave. Workstreams with dependencies are held until their prerequisites have verified receipts; blocked routes are excluded. Each eligible row carries its deterministic child task ID, parent task ID, idempotency key, department, domain, target repository, required capabilities, and scoped task goal.
+
+The preparation step is deliberately separate from dispatch. It does not send repository events, mint credentials, or claim that any department started. Before enabling fan-out, the coordinator must use a least-privilege installation token for each exact target, correlate the target workflow by the child task ID, download the command-center-receipt-<task-id> artifact, and validate the receipt against the target repository and workflow run. A GitHub dispatch HTTP 202 response or artifact name alone is not completion evidence.
+
+This first-wave manifest is a scheduling input, not the complete multi-wave DAG runner. Dependent workstreams remain waiting until an orchestrator consumes verified dependency receipts and schedules the next eligible wave. The existing single-project dispatch path remains separate.
