@@ -460,7 +460,7 @@ jobs:
 
 
   dispatch-workstreams:
-    name: Dispatch ${D}{{ matrix.department_id }} to ${D}{{ matrix.repository }}
+    name: Dispatch ${{ matrix.department_id }} to ${{ matrix.repository }}
     needs: route
     if: needs.route.outputs.coordination_required == 'true' && needs.route.outputs.approval_required != 'true' && needs.route.outputs.workstream_matrix != ''
     runs-on: ubuntu-latest
@@ -470,7 +470,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: ${D}{{ fromJSON(needs.route.outputs.workstream_matrix) }}
+      matrix: ${{ fromJSON(needs.route.outputs.workstream_matrix) }}
     steps:
       - name: Check out receipt verifier
         uses: actions/checkout@v4
@@ -480,27 +480,40 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v2
         with:
-          app-id: ${D}{{ vars.CROSS_REPO_APP_ID }}
-          private-key: ${D}{{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
-          owner: ${D}{{ matrix.repository_owner }}
-          repositories: ${D}{{ matrix.repository_name }}
+          app-id: ${{ vars.CROSS_REPO_APP_ID }}
+          private-key: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          owner: ${{ matrix.repository_owner }}
+          repositories: ${{ matrix.repository_name }}
           permission-contents: write
           permission-actions: read
       - name: Dispatch this workstream
         id: dispatch
         uses: actions/github-script@v7
         env:
-          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
-          TASK_ID: ${D}{{ matrix.task_id }}
-          PARENT_TASK_ID: ${D}{{ matrix.parent_task_id }}
-          IDEMPOTENCY_KEY: ${D}{{ matrix.idempotency_key }}
-          DEPARTMENT_ID: ${D}{{ matrix.department_id }}
-          TASK_DOMAIN: ${D}{{ matrix.domain }}
-          TASK_GOAL: ${D}{{ matrix.task_goal }}
+          TARGET_REPOSITORY: ${{ matrix.repository }}
+          TASK_ID: ${{ matrix.task_id }}
+          PARENT_TASK_ID: ${{ matrix.parent_task_id }}
+          IDEMPOTENCY_KEY: ${{ matrix.idempotency_key }}
+          DEPARTMENT_ID: ${{ matrix.department_id }}
+          TASK_DOMAIN: ${{ matrix.domain }}
+          TASK_GOAL: ${{ matrix.task_goal }}
         with:
-          github-token: ${D}{{ steps.app-token.outputs.token }}
+          github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            const taskId = process.env.TASK_ID;
+            const expectedTitle = "AI Command Center task " + taskId;
+            const { data: priorRuns } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner, repo, event: "repository_dispatch", per_page: 100
+            });
+            const alreadyExists = (priorRuns.workflow_runs || []).some(run =>
+              run.path === ".github/workflows/ai-command-center.yml" &&
+              run.display_title === expectedTitle
+            );
+            if (alreadyExists) {
+              core.setFailed("Idempotency guard: a target workflow already exists for child task " + taskId + "; refusing duplicate dispatch.");
+              return;
+            }
             const dispatchedAt = new Date().toISOString();
             await github.rest.repos.createDispatchEvent({
               owner, repo,
@@ -530,11 +543,11 @@ jobs:
         timeout-minutes: 48
         uses: actions/github-script@v7
         env:
-          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
-          TASK_ID: ${D}{{ matrix.task_id }}
-          DISPATCHED_AT: ${D}{{ steps.dispatch.outputs.dispatched_at }}
+          TARGET_REPOSITORY: ${{ matrix.repository }}
+          TASK_ID: ${{ matrix.task_id }}
+          DISPATCHED_AT: ${{ steps.dispatch.outputs.dispatched_at }}
         with:
-          github-token: ${D}{{ steps.app-token.outputs.token }}
+          github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
             const taskId = process.env.TASK_ID;
@@ -599,39 +612,39 @@ jobs:
       - name: Download target receipt and deliverables
         if: success()
         env:
-          GH_TOKEN: ${D}{{ steps.app-token.outputs.token }}
-          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
-          TARGET_RUN_ID: ${D}{{ steps.wait-target.outputs.target_run_id }}
-          TASK_ID: ${D}{{ matrix.task_id }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${{ matrix.repository }}
+          TARGET_RUN_ID: ${{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${{ matrix.task_id }}
         run: |
           set -euo pipefail
-          mkdir -p "${D}{RUNNER_TEMP}/receipt" "${D}{RUNNER_TEMP}/evidence"
-          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "${D}{RUNNER_TEMP}/receipt"
-          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "${D}{RUNNER_TEMP}/evidence"
+          mkdir -p "${RUNNER_TEMP}/receipt" "${RUNNER_TEMP}/evidence"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "command-center-receipt-$TASK_ID" --dir "${RUNNER_TEMP}/receipt"
+          gh run download "$TARGET_RUN_ID" --repo "$TARGET_REPOSITORY" --name "ai-agent-deliverables" --dir "${RUNNER_TEMP}/evidence"
       - name: Verify receipt identity and delivered evidence
         if: success()
         env:
-          GH_TOKEN: ${D}{{ steps.app-token.outputs.token }}
-          TARGET_REPOSITORY: ${D}{{ matrix.repository }}
-          TARGET_RUN_ID: ${D}{{ steps.wait-target.outputs.target_run_id }}
-          TASK_ID: ${D}{{ matrix.task_id }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET_REPOSITORY: ${{ matrix.repository }}
+          TARGET_RUN_ID: ${{ steps.wait-target.outputs.target_run_id }}
+          TASK_ID: ${{ matrix.task_id }}
         run: |
           set -euo pipefail
-          receipt="${D}{RUNNER_TEMP}/receipt/receipt.json"
+          receipt="${RUNNER_TEMP}/receipt/receipt.json"
           test -s "$receipt"
           pr_url="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request_url") or "")' "$receipt")"
-          args=(--receipt "$receipt" --artifact-dir "${D}{RUNNER_TEMP}/evidence" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID" --require-constraints)
+          args=(--receipt "$receipt" --artifact-dir "${RUNNER_TEMP}/evidence" --task-id "$TASK_ID" --repository "$TARGET_REPOSITORY" --run-id "$TARGET_RUN_ID" --require-constraints)
           if [ -n "$pr_url" ]; then
-            pr_number="${D}{pr_url##*/}"
-            gh pr view "$pr_number" --repo "$TARGET_REPOSITORY" --json url,state,headRefName,isDraft > "${D}{RUNNER_TEMP}/receipt/pr-metadata.json"
-            args+=(--pr-metadata "${D}{RUNNER_TEMP}/receipt/pr-metadata.json")
+            pr_number="${pr_url##*/}"
+            gh pr view "$pr_number" --repo "$TARGET_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/receipt/pr-metadata.json"
+            args+=(--pr-metadata "${RUNNER_TEMP}/receipt/pr-metadata.json")
           fi
-          python scripts/verify_task_receipt.py "${D}{args[@]}"
+          python scripts/verify_task_receipt.py "${args[@]}"
           {
             echo "## Verified workstream receipt"
-            echo "- Department: ${D}{{ matrix.department_id }}"
+            echo "- Department: ${{ matrix.department_id }}"
             echo "- Repository: $TARGET_REPOSITORY"
             echo "- Child task: $TASK_ID"
-            echo "- Target run: ${D}{{ steps.wait-target.outputs.target_run_url }}"
+            echo "- Target run: ${{ steps.wait-target.outputs.target_run_url }}"
             echo "- Receipt: verified"
           } >> "$GITHUB_STEP_SUMMARY"
