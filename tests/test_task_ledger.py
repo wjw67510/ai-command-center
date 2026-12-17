@@ -128,6 +128,18 @@ class TaskLedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(LedgerError, "recorded running attempt"):
             transition_task(self.path, "TASK-0002", "succeeded", ["artifact://fake"])
 
+    def test_retry_limit_blocks_unbounded_requeue(self):
+        create_task(self.path, "LIMITED", "bounded task", "limited-key", max_attempts=1)
+        transition_task(self.path, "LIMITED", "queued")
+        transition_task(self.path, "LIMITED", "running")
+        transition_task(self.path, "LIMITED", "failed", reason="failed once")
+        with self.assertRaisesRegex(LedgerError, "maximum task attempts"):
+            transition_task(self.path, "LIMITED", "queued")
+
+    def test_invalid_retry_limit_is_rejected(self):
+        with self.assertRaisesRegex(LedgerError, "max_attempts"):
+            create_task(self.path, "BAD", "bad task", "bad-key", max_attempts=0)
+
     def test_malformed_ledger_is_rejected(self):
         self.path.write_text("{broken", encoding="utf-8")
         with self.assertRaisesRegex(LedgerError, "cannot read ledger"):
