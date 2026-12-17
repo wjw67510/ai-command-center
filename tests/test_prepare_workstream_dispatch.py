@@ -65,5 +65,5 @@ class WorkstreamDispatchPreparationTests(unittest.TestCase):
             build_dispatch_matrix(self.routes, self.plan, self.projects)
 
 
-if __set__:
-    pass
+if __name__ == "__main__":
+    unittest.main()
