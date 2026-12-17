@@ -320,11 +320,16 @@ jobs:
           TASK_GOAL: ${{ needs.route.outputs.task_goal }}
           TASK_DOMAIN: ${{ needs.route.outputs.task_domain }}
           OUTPUT_FORMAT: ${{ needs.route.outputs.deliverable_format }}
+          TASK_ID: ${{ github.run_id }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
             const taskId = process.env.TASK_ID;
+            if (!taskId || !/^\\d+$/.test(taskId)) {
+              core.setFailed("Coordinator run ID is missing or invalid; refusing to dispatch an uncorrelated task.");
+              return;
+            }
             const expectedTitle = "AI Command Center task " + taskId;
             const { data: priorRuns } = await github.rest.actions.listWorkflowRunsForRepo({
               owner, repo, event: "repository_dispatch", per_page: 100
