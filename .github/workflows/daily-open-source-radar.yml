@@ -28,6 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s docs/COMMANDER_CHARTER.md
+          python scripts/load_constraints.py >> "$GITHUB_STEP_SUMMARY"
           mkdir -p open-source-radar-report
           cp docs/COMMANDER_CHARTER.md open-source-radar-report/COMMANDER_CHARTER.md
           {
