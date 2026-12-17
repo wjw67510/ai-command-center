@@ -41,7 +41,7 @@ APPROVAL_RULES = {
         "trade", "wallet signing", "wallet sign", "transfer",
     ],
     "production_deployment": [
-        "生产部署", "上线生产", "部署到正式环境", "deploy to production",
+        "生产部署", "上线生产", "部署到正式环境", "部署到生产环境", "deploy to production",
         "production deploy",
     ],
     "deleting_or_overwriting_user_data": [
