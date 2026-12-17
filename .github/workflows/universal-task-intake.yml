@@ -207,7 +207,7 @@ jobs:
               "workstreams": streams,
           }
           Path("department-plan/plan.json").write_text(
-              json.dumps(plan, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           lines = [
               "# Multi-department task plan",
@@ -228,7 +228,7 @@ jobs:
           lines.extend(["", "## Execution boundary", "",
                         "This artifact records decomposition only. It is not evidence of agent execution,",
                         "cross-department completion, publication, deployment, or external side effects."])
-          Path("department-plan/PLAN.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          Path("department-plan/PLAN.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
           {
             echo "## Multi-department plan artifact"
