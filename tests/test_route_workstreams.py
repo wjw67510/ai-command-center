@@ -39,12 +39,34 @@ class WorkstreamRoutingTests(unittest.TestCase):
                          ["solana", "rea", "ai-command-center"])
         self.assertEqual(result["routed_count"], 3)
 
-    def test_routes_are_deterministic_and_have_distinct_task_ids(self):
+    def test_ids_are_stable_when_unrelated_workstream_order_changes(self):
         first = build_routes(self.plan, self.projects, self.capabilities)
-        second = build_routes(self.plan, self.projects, self.capabilities)
-        ids = [x["workstream_task_id"] for x in first["workstreams"]]
-        self.assertEqual(first, second)
-        self.assertEqual(len(ids), len(set(ids)))
+        reordered = dict(self.plan)
+        reordered["workstreams"] = list(reversed(self.plan["workstreams"]))
+        second = build_routes(reordered, self.projects, self.capabilities)
+        first_ids = {x["department_id"]: x["workstream_task_id"] for x in first["workstreams"]}
+        second_ids = {x["department_id"]: x["workstream_task_id"] for x in second["workstreams"]}
+        self.assertEqual(first_ids, second_ids)
+        self.assertEqual(len({x["idempotency_key"] for x in first["workstreams"]}), 3)
+
+    def test_dependency_order_is_topological(self):
+        self.plan["workstreams"][1]["depends_on"] = ["finance"]
+        self.plan["workstreams"][2]["depends_on"] = ["security"]
+        result = build_routes(self.plan, self.projects, self.capabilities)
+        self.assertEqual(result["execution_order"], ["finance", "security", "content"])
+        security = next(x for x in result["workstreams"] if x["department_id"] == "security")
+        self.assertEqual(security["depends_on_departments"], ["finance"])
+
+    def test_unknown_dependency_is_rejected(self):
+        self.plan["workstreams"][0]["depends_on"] = ["missing"]
+        with self.assertRaisesRegex(ValueError, "unknown dependencies"):
+            build_routes(self.plan, self.projects, self.capabilities)
+
+    def test_dependency_cycle_is_rejected(self):
+        self.plan["workstreams"][0]["depends_on"] = ["security"]
+        self.plan["workstreams"][1]["depends_on"] = ["finance"]
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            build_routes(self.plan, self.projects, self.capabilities)
 
     def test_unknown_capability_blocks_route(self):
         self.plan["workstreams"][0]["required_capabilities"] = ["wallet_signing"]
@@ -68,7 +90,7 @@ class WorkstreamRoutingTests(unittest.TestCase):
 
     def test_rejects_duplicate_department_domain(self):
         self.plan["workstreams"].append(dict(self.plan["workstreams"][0]))
-        with self.assertRaisesRegex(ValueError, "duplicate"):
+        with self.assertRaisesRegex(ValueError, "unique"):
             build_routes(self.plan, self.projects, self.capabilities)
 
 
