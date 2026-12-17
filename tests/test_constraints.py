@@ -128,5 +128,40 @@ class ReceiptIntegrationTests(unittest.TestCase):
         self.assertIn("digest", result.stderr)
 
 
+    def test_department_registry_preserves_one_headquarters_and_approval_categories(self):
+        registry = json.loads((ROOT / "config" / "departments.json").read_text(encoding="utf-8"))
+        architecture = registry["architecture"]
+        self.assertEqual(architecture["default_repository"], "wjw67510/ai-command-center")
+        self.assertFalse(architecture["departments_are_separate_repositories"])
+        required = {
+            "external_publishing", "sending_messages", "spending_money",
+            "trading_or_wallet_signing", "production_deployment",
+            "deleting_or_overwriting_user_data", "granting_permissions",
+            "creating_or_rotating_secrets",
+        }
+        self.assertTrue(required.issubset(set(registry["approval_required_for"])))
+        self.assertEqual(
+            len([d for d in registry["departments"] if d["id"] == "command-office"]), 1
+        )
+
+    def test_workflows_hold_approval_gated_tasks_before_execution(self):
+        intake = (ROOT / ".github" / "workflows" / "universal-task-intake.yml").read_text(encoding="utf-8")
+        self.assertIn("approval-hold:", intake)
+        self.assertIn("if: needs.route.outputs.approval_required == 'true'", intake)
+        self.assertIn("needs.route.outputs.approval_required != 'true'", intake)
+        self.assertIn("dispatch_required == 'true' && needs.route.outputs.approval_required != 'true'", intake)
+        executor = (ROOT / ".github" / "workflows" / "project-executor.yml").read_text(encoding="utf-8")
+        self.assertIn("Do not publish externally, send messages, spend money, trade, deploy to production", executor)
+        self.assertIn("Never modify GitHub Actions workflows", executor)
+
+    def test_no_workflow_contains_an_auto_merge_command(self):
+        workflow_dir = ROOT / ".github" / "workflows"
+        forbidden = ("gh pr merge", "enablepullrequestautomerge", "auto-merge-action")
+        for path in workflow_dir.glob("*.y*ml"):
+            content = path.read_text(encoding="utf-8").casefold()
+            for token in forbidden:
+                self.assertNotIn(token, content, f"{path} contains {token}")
+
+
 if __name__ == "__main__":
     unittest.main()
