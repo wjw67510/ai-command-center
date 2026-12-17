@@ -12,7 +12,7 @@ def valid_package():
     return {
         "title": "把复杂问题讲清楚",
         "summary": "先核实资料，再把结论讲清楚。",
-        "article": "第一句说明问题。第二句给出证据！第三句解释原因？第四句提出建议。",
+        "article": "第一句说明问题并交代背景。第二句给出关键证据与出处！第三句解释原因以及影响？第四句提出可执行的建议。第一句说明问题并交代背景。第二句给出关键证据与出处！第三句解释原因以及影响？第四句提出可执行的建议。",
         "sources": [{"id": "S1", "title": "公开资料", "url": "https://example.org/report"}],
         "claims": [{"text": "示例事实需要核实", "source_ids": ["S1"]}],
     }
@@ -33,7 +33,7 @@ class ContentPackageBuilderTests(unittest.TestCase):
         self.assertIn("发布需另行获得用户明确授权", output)
 
     def test_douyin_outline_uses_verbatim_first_three_sentences(self):
-        article = "事实一足够长。事实二也足够长！事实三仍然足够长？事实四不应出现。"
+        article = "第一条事实需要保留。第二条事实也需要保留！第三条事实同样需要保留？第四条事实不应出现。"
         self.assertEqual(
             BUILDER.build_douyin_outline(article),
             ["事实一足够长。", "事实二也足够长！", "事实三仍然足够长？"],
