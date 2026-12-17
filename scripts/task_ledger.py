@@ -63,9 +63,12 @@ def _save(path: pathlib.Path, data: dict) -> None:
 
 
 def create_task(path: pathlib.Path, task_id: str, goal: str, idempotency_key: str,
-                parent_task_id: str | None = None, dependencies: list[str] | None = None) -> dict:
+                parent_task_id: str | None = None, dependencies: list[str] | None = None,
+                max_attempts: int = 3) -> dict:
     if not task_id.strip() or not goal.strip() or not idempotency_key.strip():
         raise LedgerError("task_id, goal, and idempotency_key are required")
+    if not isinstance(max_attempts, int) or max_attempts < 1 or max_attempts > 10:
+        raise LedgerError("max_attempts must be an integer from 1 to 10")
     data = _load(path)
     if task_id in data["tasks"]:
         raise LedgerError(f"task already exists: {task_id}")
@@ -83,7 +86,7 @@ def create_task(path: pathlib.Path, task_id: str, goal: str, idempotency_key: st
     task = {
         "task_id": task_id, "goal": goal, "parent_task_id": parent_task_id,
         "dependencies": dependencies, "idempotency_key": idempotency_key,
-        "state": "planned", "attempt_count": 0, "attempts": [],
+        "state": "planned", "attempt_count": 0, "max_attempts": max_attempts, "attempts": [],
         "last_run_id": None, "receipt_ref": None, "evidence": [], "history": [
             {"state": "planned", "at": _now(), "reason": "created"}
         ],
@@ -120,6 +123,9 @@ def transition_task(path: pathlib.Path, task_id: str, new_state: str,
     active = next((item for item in reversed(attempts) if item.get("state") == "running"), None)
     if new_state == "queued" and old_state in {"failed", "blocked"} and active:
         raise LedgerError("cannot retry while a previous attempt is still running")
+    if new_state == "queued" and old_state in {"failed", "blocked"}:
+        if task["attempt_count"] >= task.get("max_attempts", 3):
+            raise LedgerError("maximum task attempts reached; manual intervention required")
     if new_state == "running":
         unresolved = [
             dependency for dependency in task["dependencies"]
@@ -178,6 +184,7 @@ def main() -> int:
     create.add_argument("--idempotency-key", required=True)
     create.add_argument("--parent-task-id")
     create.add_argument("--dependency", action="append", default=[])
+    create.add_argument("--max-attempts", type=int, default=3)
     transition = sub.add_parser("transition")
     transition.add_argument("--task-id", required=True)
     transition.add_argument("--state", required=True)
@@ -191,7 +198,7 @@ def main() -> int:
         path = pathlib.Path(args.ledger)
         if args.command == "create":
             result = create_task(path, args.task_id, args.goal, args.idempotency_key,
-                                 args.parent_task_id, args.dependency)
+                                 args.parent_task_id, args.dependency, args.max_attempts)
         else:
             result = transition_task(
                 path, args.task_id, args.state, args.evidence, args.reason,
