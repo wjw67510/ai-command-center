@@ -88,6 +88,15 @@ Daily discovery is not permission to auto-install unknown code, alter protected 
 - After material decisions or completed work, update the relevant durable record so the next chat/run can continue without asking the user to repeat themselves.
 - Do not silently weaken, delete, or override the user's standing constraints. Changes to this charter require an explicit user instruction or approval.
 
-## 10. Change control
+## 10. Machine enforcement and receipt compliance
+
+- `scripts/load_constraints.py` is the machine-readable companion to this charter; the charter remains the canonical human-readable source.
+- Universal task intake and the daily radar load the active constraint summary and record its version/digest.
+- The deterministic task classifier calls the shared approval-gate implementation before routing or execution. LLM output cannot override a gate.
+- Task receipts include a constitution compliance block. Verifiers validate it when present; execution workflows use strict mode and reject missing or altered blocks.
+- The receipt writer's preliminary `delivered` label is not final proof. Final delivery requires the verifier to confirm correlated PR metadata and a non-empty patch, or safe non-empty deliverables.
+- Changes to hard constraints require explicit user approval. Automation may propose lessons or amendments, but may not silently rewrite these rules.
+
+## 11. Change control
 
 This charter is a living governance document, but the user's constraints are not optional implementation preferences. Amend it only to clarify or extend them, preserve history in Git, and ensure the daily workflow and task intake continue to reference it.
