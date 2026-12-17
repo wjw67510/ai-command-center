@@ -26,8 +26,8 @@ class ContentPackageBuilderTests(unittest.TestCase):
         self.assertIn("[S1] [公开资料](https://example.org/report)", output)
         self.assertIn("今日头条长文草稿", output)
         self.assertIn("抖音短视频提炼草稿", output)
-        self.assertIn("1. 第一句说明问题。", output)
-        self.assertIn("3. 第三句解释原因？", output)
+        self.assertIn("1. 第一句说明问题并交代背景。", output)
+        self.assertIn("3. 第三句解释原因以及影响？", output)
         self.assertNotIn("4. 第四句提出建议。", output)
         self.assertIn("不是完整口播稿", output)
         self.assertIn("发布需另行获得用户明确授权", output)
@@ -36,7 +36,7 @@ class ContentPackageBuilderTests(unittest.TestCase):
         article = "第一条事实需要保留。第二条事实也需要保留！第三条事实同样需要保留？第四条事实不应出现。"
         self.assertEqual(
             BUILDER.build_douyin_outline(article),
-            ["事实一足够长。", "事实二也足够长！", "事实三仍然足够长？"],
+            ["第一条事实需要保留。", "第二条事实也需要保留！", "第三条事实同样需要保留？"],
         )
 
     def test_rejects_claim_without_source(self):
