@@ -33,10 +33,26 @@ class ConstitutionTests(unittest.TestCase):
             needed, gates = requires_approval(phrase)
             self.assertTrue(needed, phrase)
             self.assertTrue(gates)
-        for phrase in ("仅起草公众号文章", "只做研究，不交易", "只做本地测试，不部署", "写一份猫咪报告"):
+        for phrase in (
+            "仅起草公众号文章", "只做研究，不交易", "只做本地测试，不部署",
+            "写一份猫咪报告", "起草一篇公众号文章，不要发布",
+            "不要发布，也不要发邮件", "不要交易，只做研究",
+        ):
             needed, gates = requires_approval(phrase)
             self.assertFalse(needed, phrase)
             self.assertEqual(gates, [])
+
+    def test_negation_cannot_cancel_a_separate_affirmative_action(self):
+        for phrase, expected_gate in (
+            ("不要发布，但还是发布到公众号", "external_publishing"),
+            ("只做研究，但买入这个代币", "trading_or_wallet_signing"),
+            ("不要发送消息，但给客户发邮件", "sending_messages"),
+            ("不购买旧方案，购买付费订阅", "spending_money"),
+            ("不要部署，但部署到生产环境", "production_deployment"),
+        ):
+            needed, gates = requires_approval(phrase)
+            self.assertTrue(needed, phrase)
+            self.assertIn(expected_gate, gates)
 
     def test_receipt_block_round_trip_and_tampering(self):
         block = constraints_block()
