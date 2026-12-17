@@ -7,6 +7,11 @@ import json
 import os
 from pathlib import Path
 
+try:
+    from .load_constraints import requires_approval
+except ImportError:
+    from load_constraints import requires_approval
+
 RULES = [
     ("finance_crypto", "finance-chain-research", ["solana", "gmgn", "ave", "金狗", "新币", "链上", "钱包", "代币", "crypto", "token"]),
     ("security", "cybersecurity-audit", ["逆向", "反编译", "ghidra", "ida", "rizin", "apk分析", "manifest", "漏洞", "安全审计", "reverse engineering"]),
@@ -21,16 +26,6 @@ RULES = [
     ("automation", "automation-integration", ["自动化", "mcp", "工作流", "定时任务", "浏览器自动化", "agent", "智能体"]),
     ("software", "software-engineering", ["代码", "编程", "修复bug", "软件开发", "github", "仓库", "程序", "测试"]),
 ]
-APPROVAL_RULES = {
-    "external_publishing": ["发布", "发到公众号", "发到头条", "发抖音", "公开发布", "post publicly", "publish externally"],
-    "sending_messages": ["发送消息", "群发", "给客户发", "send message", "email customers"],
-    "spending_money": ["付款", "购买", "充值", "投广告", "下单付款", "spend money", "buy ads"],
-    "trading_or_wallet_signing": ["买入", "卖出", "交易", "签名", "转账", "swap", "trade", "wallet signing"],
-    "production_deployment": ["生产部署", "上线生产", "部署到正式环境", "deploy to production"],
-    "deleting_or_overwriting_user_data": ["删除数据", "清空数据库", "覆盖原文件", "永久删除"],
-    "granting_permissions_or_storing_new_secrets": ["添加密钥", "更改权限", "授权访问", "rotate secret", "grant access"],
-}
-
 def classify(goal: str, capabilities: dict, departments: dict, projects: dict | None = None, *, llm_enabled: bool | None = None) -> dict:
     text = goal.casefold()
     explicit = []
@@ -92,20 +87,7 @@ def classify(goal: str, capabilities: dict, departments: dict, projects: dict | 
                     reason = "local semantic route below confidence threshold or invalid registry label; coordinator owns"
             except Exception as exc:
                 reason = "local semantic router unavailable; coordinator fallback ({})".format(type(exc).__name__)
-    negative_intents = {
-        "external_publishing": ["不要发布", "暂不发布", "先不发布", "无需发布", "不需要发布", "仅起草", "只起草", "draft only"],
-        "sending_messages": ["不要发送", "暂不发送", "先不发送", "仅起草消息"],
-        "spending_money": ["不要付款", "不购买", "不要充值", "不投广告", "不花钱"],
-        "trading_or_wallet_signing": ["不要交易", "不买入", "不卖出", "不要签名", "不要转账", "只做研究"],
-        "production_deployment": ["不要部署", "不部署上线", "仅测试", "只做本地测试"],
-        "deleting_or_overwriting_user_data": ["不要删除", "不删除", "不要覆盖"],
-        "granting_permissions_or_storing_new_secrets": ["不要更改权限", "不要添加密钥", "不授权"],
-    }
-    approvals = sorted(
-        gate for gate, keywords in APPROVAL_RULES.items()
-        if any(word.casefold() in text for word in keywords)
-        and not any(word.casefold() in text for word in negative_intents.get(gate, []))
-    )
+    _, approvals = requires_approval(goal)
     department_entry = next((d for d in departments.get("departments", []) if d.get("id") == department), {})
     adapter_by_domain = {
         "software": ["github_actions", "ollama_aider"],
