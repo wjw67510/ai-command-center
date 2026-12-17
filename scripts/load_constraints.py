@@ -49,7 +49,7 @@ APPROVAL_RULES = {
         "delete data", "drop table", "delete repository",
     ],
     "granting_permissions_or_storing_new_secrets": [
-        "添加密钥", "更改权限", "授权访问", "改权限", "create secret",
+        "添加密钥", "创建密钥", "轮换密钥", "重置密钥", "更改权限", "授权访问", "改权限", "create secret", "rotate secret", "rotate credentials", "store secret",
         "change permission", "grant access",
     ],
 }
