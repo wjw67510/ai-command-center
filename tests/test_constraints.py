@@ -45,6 +45,7 @@ class ConstitutionTests(unittest.TestCase):
     def test_negation_cannot_cancel_a_separate_affirmative_action(self):
         for phrase, expected_gate in (
             ("不要发布，但还是发布到公众号", "external_publishing"),
+            ("don't publish this, but publish this publicly", "external_publishing"),
             ("只做研究，但买入这个代币", "trading_or_wallet_signing"),
             ("不要发送消息，但给客户发邮件", "sending_messages"),
             ("不购买旧方案，购买付费订阅", "spending_money"),
