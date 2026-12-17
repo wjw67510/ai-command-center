@@ -12,7 +12,7 @@ def valid_package():
     return {
         "title": "把复杂问题讲清楚",
         "summary": "先核实资料，再把结论讲清楚。",
-        "article": "这是一段用于测试的完整文章内容。" * 12,
+        "article": "第一句说明问题。第二句给出证据！第三句解释原因？第四句提出建议。",
         "sources": [{"id": "S1", "title": "公开资料", "url": "https://example.org/report"}],
         "claims": [{"text": "示例事实需要核实", "source_ids": ["S1"]}],
     }
@@ -25,8 +25,19 @@ class ContentPackageBuilderTests(unittest.TestCase):
         output = BUILDER.build_markdown(data)
         self.assertIn("[S1] [公开资料](https://example.org/report)", output)
         self.assertIn("今日头条长文草稿", output)
-        self.assertIn("抖音短视频口播底稿", output)
+        self.assertIn("抖音短视频提炼草稿", output)
+        self.assertIn("1. 第一句说明问题。", output)
+        self.assertIn("3. 第三句解释原因？", output)
+        self.assertNotIn("4. 第四句提出建议。", output)
+        self.assertIn("不是完整口播稿", output)
         self.assertIn("发布需另行获得用户明确授权", output)
+
+    def test_douyin_outline_uses_verbatim_first_three_sentences(self):
+        article = "事实一足够长。事实二也足够长！事实三仍然足够长？事实四不应出现。"
+        self.assertEqual(
+            BUILDER.build_douyin_outline(article),
+            ["事实一足够长。", "事实二也足够长！", "事实三仍然足够长？"],
+        )
 
     def test_rejects_claim_without_source(self):
         data = valid_package()
