@@ -59,6 +59,12 @@ class WorkstreamDispatchPreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate workstream task ID"):
             build_dispatch_matrix(self.routes, self.plan, self.projects)
 
+    def test_route_repository_must_match_live_registry(self):
+        self.routes["workstreams"][0]["repository"] = "attacker/other-repo"
+        result = build_dispatch_matrix(self.routes, self.plan, self.projects)
+        self.assertEqual(result["matrix"], [])
+        self.assertIn("route_registry_repository_mismatch", result["blocked"][0]["reason"])
+
     def test_missing_goal_is_rejected(self):
         self.plan["task_goal"] = " "
         with self.assertRaisesRegex(ValueError, "task_goal"):
