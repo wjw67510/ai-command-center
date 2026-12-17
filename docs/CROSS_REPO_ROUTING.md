@@ -71,3 +71,8 @@ Only dependency-free first-wave workstreams are dispatched. Dependent workstream
 ## Parent workstream aggregation
 
 For each eligible first-wave matrix child, the coordinator records a small outcome artifact even when dispatch or verification fails. A separate aggregation job downloads the available outcomes and produces `WORKSTREAM-AGGREGATE.md` plus machine-readable JSON. A child is marked **verified** only when its target workflow succeeded and the central receipt/evidence verifier passed. Dispatch acceptance, missing receipts, and failed verification are never counted as success. The aggregate is a report for the current coordinator run; it is not yet a durable cross-run retry ledger or a later-wave DAG scheduler.
+
+
+## Dependency-wave planning
+
+`scripts/plan_next_workstream_wave.py` computes the next eligible dependency wave from the complete routed workstream plan and per-department outcomes. It admits a dependent workstream only when every named dependency has a `verified` outcome, leaves missing or unfinished dependencies waiting, and blocks downstream work when a dependency failed or was blocked. It produces a matrix but does not itself dispatch it. A future orchestration change must connect this planner to a later workflow job and preserve the parent plan and receipts between waves.
