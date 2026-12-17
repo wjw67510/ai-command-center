@@ -121,6 +121,10 @@ class TaskLedgerTests(unittest.TestCase):
             transition_task(self.path, "TASK-0001", "running", attempt_id="fixed")
         self.create("TASK-0002", "idem-2")
         transition_task(self.path, "TASK-0002", "queued")
+        transition_task(self.path, "TASK-0002", "running")
+        stored = json.loads(self.path.read_text(encoding="utf-8"))
+        stored["tasks"]["TASK-0002"]["attempts"] = []
+        self.path.write_text(json.dumps(stored), encoding="utf-8")
         with self.assertRaisesRegex(LedgerError, "recorded running attempt"):
             transition_task(self.path, "TASK-0002", "succeeded", ["artifact://fake"])
 
