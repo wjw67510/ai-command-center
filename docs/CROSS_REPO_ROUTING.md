@@ -66,3 +66,8 @@ The universal intake can now fan out the prepared first-wave matrix as independe
 A target run is not accepted as complete merely because `repository_dispatch` returned successfully. The coordinator waits for the correlated target workflow to finish, requires a receipt artifact and AI-agent deliverables artifact, downloads both, and runs the central receipt verifier against the target repository, run ID, task ID, delivery evidence, and constraints block. Each department is isolated: one failed matrix child does not cancel the other children, but the overall fan-out job remains failed unless every eligible child verifies.
 
 Only dependency-free first-wave workstreams are dispatched. Dependent workstreams remain waiting; this implementation does not yet launch later DAG waves. It also deliberately does not auto-retry a child whose target run already exists: the idempotency guard prevents duplicate execution, while a durable retry ledger and explicit retry-attempt model remain follow-up work. If the GitHub App credentials or target installation are missing, token creation fails and no target execution is claimed.
+
+
+## Parent workstream aggregation
+
+For each eligible first-wave matrix child, the coordinator records a small outcome artifact even when dispatch or verification fails. A separate aggregation job downloads the available outcomes and produces `WORKSTREAM-AGGREGATE.md` plus machine-readable JSON. A child is marked **verified** only when its target workflow succeeded and the central receipt/evidence verifier passed. Dispatch acceptance, missing receipts, and failed verification are never counted as success. The aggregate is a report for the current coordinator run; it is not yet a durable cross-run retry ledger or a later-wave DAG scheduler.
