@@ -83,7 +83,8 @@ def create_task(path: pathlib.Path, task_id: str, goal: str, idempotency_key: st
     task = {
         "task_id": task_id, "goal": goal, "parent_task_id": parent_task_id,
         "dependencies": dependencies, "idempotency_key": idempotency_key,
-        "state": "planned", "attempt_count": 0, "evidence": [], "history": [
+        "state": "planned", "attempt_count": 0, "attempts": [],
+        "last_run_id": None, "receipt_ref": None, "evidence": [], "history": [
             {"state": "planned", "at": _now(), "reason": "created"}
         ],
     }
@@ -94,7 +95,9 @@ def create_task(path: pathlib.Path, task_id: str, goal: str, idempotency_key: st
 
 
 def transition_task(path: pathlib.Path, task_id: str, new_state: str,
-                    evidence: list[str] | None = None, reason: str = "") -> dict:
+                    evidence: list[str] | None = None, reason: str = "",
+                    run_id: str | None = None, attempt_id: str | None = None,
+                    receipt_ref: str | None = None) -> dict:
     if new_state not in STATES:
         raise LedgerError(f"unknown state: {new_state}")
     data = _load(path)
@@ -113,6 +116,10 @@ def transition_task(path: pathlib.Path, task_id: str, new_state: str,
         # Re-queueing is allowed only under the original idempotency key.
         if data["idempotency_keys"].get(task["idempotency_key"]) != task_id:
             raise LedgerError("retry idempotency key does not match task")
+    attempts = task.setdefault("attempts", [])
+    active = next((item for item in reversed(attempts) if item.get("state") == "running"), None)
+    if new_state == "queued" and old_state in {"failed", "blocked"} and active:
+        raise LedgerError("cannot retry while a previous attempt is still running")
     if new_state == "running":
         unresolved = [
             dependency for dependency in task["dependencies"]
@@ -120,7 +127,36 @@ def transition_task(path: pathlib.Path, task_id: str, new_state: str,
         ]
         if unresolved:
             raise LedgerError("dependencies are not complete: " + ", ".join(unresolved))
-        task["attempt_count"] += 1
+        if active:
+            raise LedgerError("task already has an active attempt")
+        next_number = task["attempt_count"] + 1
+        resolved_attempt_id = attempt_id or f"{task_id}:attempt:{next_number}"
+        if any(item.get("attempt_id") == resolved_attempt_id for item in attempts):
+            raise LedgerError(f"attempt ID already exists: {resolved_attempt_id}")
+        task["attempt_count"] = next_number
+        attempts.append({
+            "attempt_id": resolved_attempt_id, "number": next_number,
+            "state": "running", "started_at": _now(),
+            "run_id": str(run_id) if run_id is not None else None,
+            "finished_at": None, "receipt_ref": None, "evidence": [],
+        })
+        task["last_run_id"] = str(run_id) if run_id is not None else None
+    elif new_state in {"succeeded", "failed", "blocked", "cancelled"} and active:
+        active["state"] = new_state
+        active["finished_at"] = _now()
+        if run_id is not None:
+            active["run_id"] = str(run_id)
+            task["last_run_id"] = str(run_id)
+        if receipt_ref:
+            active["receipt_ref"] = receipt_ref
+            task["receipt_ref"] = receipt_ref
+        active["evidence"] = list(evidence)
+    elif new_state == "succeeded" and not attempts:
+        raise LedgerError("succeeded requires a recorded running attempt")
+    if receipt_ref and not receipt_ref.strip():
+        raise LedgerError("receipt_ref must be a non-empty string")
+    if run_id is not None and not str(run_id).strip():
+        raise LedgerError("run_id must be a non-empty value")
     task["state"] = new_state
     if evidence:
         task["evidence"].extend(item for item in evidence if item not in task["evidence"])
@@ -147,6 +183,9 @@ def main() -> int:
     transition.add_argument("--state", required=True)
     transition.add_argument("--evidence", action="append", default=[])
     transition.add_argument("--reason", default="")
+    transition.add_argument("--run-id")
+    transition.add_argument("--attempt-id")
+    transition.add_argument("--receipt-ref")
     args = parser.parse_args()
     try:
         path = pathlib.Path(args.ledger)
@@ -154,7 +193,10 @@ def main() -> int:
             result = create_task(path, args.task_id, args.goal, args.idempotency_key,
                                  args.parent_task_id, args.dependency)
         else:
-            result = transition_task(path, args.task_id, args.state, args.evidence, args.reason)
+            result = transition_task(
+                path, args.task_id, args.state, args.evidence, args.reason,
+                args.run_id, args.attempt_id, args.receipt_ref,
+            )
     except LedgerError as exc:
         parser.exit(2, f"task ledger error: {exc}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))
