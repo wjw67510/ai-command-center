@@ -78,6 +78,68 @@ class TaskLedgerTests(unittest.TestCase):
         with self.assertRaisesRegex(LedgerError, "non-empty"):
             transition_task(self.path, "TASK-0001", "queued", [" "])
 
+    def test_attempts_record_run_id_and_verified_receipt_reference(self):
+        self.create()
+        transition_task(self.path, "TASK-0001", "queued")
+        running = transition_task(
+            self.path, "TASK-0001", "running", run_id="run-101", attempt_id="attempt-a"
+        )
+        self.assertEqual(running["attempts"][0]["run_id"], "run-101")
+        self.assertEqual(running["attempts"][0]["attempt_id"], "attempt-a")
+        done = transition_task(
+            self.path, "TASK-0001", "succeeded",
+            ["artifact://deliverable"], run_id="run-101",
+            receipt_ref="artifact://receipt",
+        )
+        self.assertEqual(done["last_run_id"], "run-101")
+        self.assertEqual(done["receipt_ref"], "artifact://receipt")
+        self.assertEqual(done["attempts"][0]["state"], "succeeded")
+        self.assertEqual(done["attempts"][0]["receipt_ref"], "artifact://receipt")
+
+    def test_retry_creates_a_distinct_attempt_and_keeps_history(self):
+        self.create()
+        transition_task(self.path, "TASK-0001", "queued")
+        transition_task(self.path, "TASK-0001", "running", run_id="run-1")
+        transition_task(self.path, "TASK-0001", "failed", reason="runner failed")
+        transition_task(self.path, "TASK-0001", "queued")
+        task = transition_task(
+            self.path, "TASK-0001", "running", run_id="run-2", attempt_id="retry-2"
+        )
+        self.assertEqual(task["attempt_count"], 2)
+        self.assertEqual([a["attempt_id"] for a in task["attempts"]],
+                         ["TASK-0001:attempt:1", "retry-2"])
+        self.assertEqual(task["attempts"][0]["state"], "failed")
+        self.assertEqual(task["attempts"][1]["state"], "running")
+
+    def test_duplicate_attempt_id_and_success_without_attempt_are_rejected(self):
+        self.create()
+        transition_task(self.path, "TASK-0001", "queued")
+        transition_task(self.path, "TASK-0001", "running", attempt_id="fixed")
+        transition_task(self.path, "TASK-0001", "failed")
+        transition_task(self.path, "TASK-0001", "queued")
+        with self.assertRaisesRegex(LedgerError, "already exists"):
+            transition_task(self.path, "TASK-0001", "running", attempt_id="fixed")
+        self.create("TASK-0002", "idem-2")
+        transition_task(self.path, "TASK-0002", "queued")
+        transition_task(self.path, "TASK-0002", "running")
+        stored = json.loads(self.path.read_text(encoding="utf-8"))
+        stored["tasks"]["TASK-0002"]["attempts"] = []
+        self.path.write_text(json.dumps(stored), encoding="utf-8")
+        with self.assertRaisesRegex(LedgerError, "recorded running attempt"):
+            transition_task(self.path, "TASK-0002", "succeeded", ["artifact://fake"])
+
+    def test_retry_limit_blocks_unbounded_requeue(self):
+        create_task(self.path, "LIMITED", "bounded task", "limited-key", max_attempts=1)
+        transition_task(self.path, "LIMITED", "queued")
+        transition_task(self.path, "LIMITED", "running")
+        transition_task(self.path, "LIMITED", "failed", reason="failed once")
+        with self.assertRaisesRegex(LedgerError, "maximum task attempts"):
+            transition_task(self.path, "LIMITED", "queued")
+
+    def test_invalid_retry_limit_is_rejected(self):
+        with self.assertRaisesRegex(LedgerError, "max_attempts"):
+            create_task(self.path, "BAD", "bad task", "bad-key", max_attempts=0)
+
     def test_malformed_ledger_is_rejected(self):
         self.path.write_text("{broken", encoding="utf-8")
         with self.assertRaisesRegex(LedgerError, "cannot read ledger"):
