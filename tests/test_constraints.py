@@ -1,14 +1,22 @@
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
 from load_constraints import (  # noqa: E402
     HARD_CONSTRAINTS, assert_constraint, constitution_digest, constraints_block,
     load_summary, requires_approval, verify_constraints_block, ConstraintViolation,
 )
+
+WRITER = SCRIPTS / "write_task_receipt.py"
+VERIFIER = SCRIPTS / "verify_task_receipt.py"
 
 
 class ConstitutionTests(unittest.TestCase):
@@ -36,11 +44,72 @@ class ConstitutionTests(unittest.TestCase):
         self.assertEqual(verify_constraints_block(block), [])
         block["no_auto_merge"] = False
         self.assertTrue(verify_constraints_block(block))
+        block = constraints_block()
+        block["digest"] = "tampered"
+        self.assertTrue(verify_constraints_block(block))
 
     def test_summary_contains_digest_and_gates(self):
         summary = load_summary()
         self.assertIn(constitution_digest(), summary)
         self.assertIn("Human approval gates", summary)
+
+
+class ReceiptIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.temp.name)
+        self.env = os.environ.copy()
+        self.env.update({
+            "TASK_ID": "123", "TASK_MODE": "ai-agent", "TASK_GOAL": "Create a report",
+            "JOB_STATUS": "success", "GITHUB_REPOSITORY": "owner/project",
+            "GITHUB_RUN_ID": "456", "GITHUB_SERVER_URL": "https://github.com",
+            "GITHUB_SHA": "a" * 40,
+        })
+        (self.root / "deliverables").mkdir()
+        (self.root / "deliverables" / "report.md").write_text("# Report\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_receipt(self):
+        subprocess.run([sys.executable, str(WRITER)], cwd=self.root, env=self.env, check=True)
+        return self.root / "command-center-receipt" / "receipt.json"
+
+    def verify(self, path, strict=True):
+        args = [
+            sys.executable, str(VERIFIER), "--receipt", str(path),
+            "--artifact-dir", str(self.root), "--task-id", "123",
+            "--repository", "owner/project", "--run-id", "456",
+        ]
+        if strict:
+            args.append("--require-constraints")
+        return subprocess.run(args, cwd=self.root, capture_output=True, text=True)
+
+    def test_writer_embeds_policy_and_verifier_accepts(self):
+        path = self.write_receipt()
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        self.assertIn("constraints", receipt)
+        self.assertEqual(verify_constraints_block(receipt["constraints"]), [])
+        result = self.verify(path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_strict_verifier_rejects_missing_policy(self):
+        path = self.write_receipt()
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        receipt.pop("constraints")
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        result = self.verify(path)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("constraints", result.stderr)
+
+    def test_verifier_rejects_tampered_policy(self):
+        path = self.write_receipt()
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        receipt["constraints"]["digest"] = "tampered"
+        path.write_text(json.dumps(receipt), encoding="utf-8")
+        result = self.verify(path)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("digest", result.stderr)
 
 
 if __name__ == "__main__":
