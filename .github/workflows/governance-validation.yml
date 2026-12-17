@@ -1,0 +1,52 @@
+name: Governance Validation
+
+on:
+  pull_request:
+    paths:
+      - "docs/COMMANDER_CHARTER.md"
+      - "config/departments.json"
+      - "scripts/load_constraints.py"
+      - "scripts/classify_task.py"
+      - "scripts/verify_task_receipt.py"
+      - "scripts/write_task_receipt.py"
+      - "tests/test_constraints.py"
+      - ".github/workflows/universal-task-intake.yml"
+      - ".github/workflows/project-executor.yml"
+      - ".github/workflows/governance-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/COMMANDER_CHARTER.md"
+      - "config/departments.json"
+      - "scripts/load_constraints.py"
+      - "scripts/classify_task.py"
+      - "scripts/verify_task_receipt.py"
+      - "scripts/write_task_receipt.py"
+      - "tests/test_constraints.py"
+      - ".github/workflows/universal-task-intake.yml"
+      - ".github/workflows/project-executor.yml"
+      - ".github/workflows/governance-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: governance-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  governance-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Python syntax
+        run: python -m compileall -q scripts tests
+      - name: Run complete test suite
+        run: python -m unittest discover -s tests -v
