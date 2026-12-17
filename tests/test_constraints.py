@@ -11,7 +11,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from load_constraints import (  # noqa: E402
-    HARD_CONSTRAINTS, assert_constraint, constitution_digest, constraints_block,
+    APPROVAL_RULES, HARD_CONSTRAINTS, assert_constraint, constitution_digest, constraints_block,
     load_summary, requires_approval, verify_constraints_block, ConstraintViolation,
 )
 
@@ -140,6 +140,13 @@ class ReceiptIntegrationTests(unittest.TestCase):
             "creating_or_rotating_secrets",
         }
         self.assertTrue(required.issubset(set(registry["approval_required_for"])))
+        gate_categories = set(APPROVAL_RULES)
+        self.assertTrue({
+            "external_publishing", "sending_messages", "spending_money",
+            "trading_or_wallet_signing", "production_deployment",
+            "deleting_or_overwriting_user_data",
+            "granting_permissions_or_storing_new_secrets",
+        }.issubset(gate_categories))
         self.assertEqual(
             len([d for d in registry["departments"] if d["id"] == "command-office"]), 1
         )
