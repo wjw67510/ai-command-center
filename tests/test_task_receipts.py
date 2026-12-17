@@ -20,6 +20,8 @@ class TaskReceiptTests(unittest.TestCase):
             "JOB_STATUS": "success", "GITHUB_REPOSITORY": "owner/project",
             "GITHUB_RUN_ID": "67890", "GITHUB_SERVER_URL": "https://github.com",
             "GITHUB_SHA": "abcdef1234567890abcdef1234567890abcdef12",
+            "PARENT_TASK_ID": "parent-123", "DEPARTMENT_ID": "research",
+            "IDEMPOTENCY_KEY": "idem-child-123",
         })
 
     def tearDown(self):
@@ -46,6 +48,33 @@ class TaskReceiptTests(unittest.TestCase):
         self.assertEqual(receipt["deliverable_files"], ["deliverables/report.md"])
         result = self.verify(receipt_path, self.root)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_parent_department_and_idempotency_are_written_and_verified(self):
+        deliverables = self.root / "deliverables"
+        deliverables.mkdir()
+        (deliverables / "report.md").write_text("report")
+        receipt_path = self.write_receipt()
+        receipt = json.loads(receipt_path.read_text())
+        self.assertEqual(receipt["parent_task_id"], "parent-123")
+        self.assertEqual(receipt["department_id"], "research")
+        self.assertEqual(receipt["idempotency_key"], "idem-child-123")
+        good = subprocess.run([
+            sys.executable, str(VERIFIER), "--receipt", str(receipt_path),
+            "--artifact-dir", str(self.root), "--task-id", "12345",
+            "--repository", "owner/project", "--run-id", "67890",
+            "--parent-task-id", "parent-123", "--department-id", "research",
+            "--idempotency-key", "idem-child-123",
+        ], capture_output=True, text=True)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        bad = subprocess.run([
+            sys.executable, str(VERIFIER), "--receipt", str(receipt_path),
+            "--artifact-dir", str(self.root), "--task-id", "12345",
+            "--repository", "owner/project", "--run-id", "67890",
+            "--parent-task-id", "wrong-parent", "--department-id", "research",
+            "--idempotency-key", "idem-child-123",
+        ], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 5)
+        self.assertIn("parent_task_id", bad.stderr)
 
     def test_success_without_evidence_is_needs_attention(self):
         receipt_path = self.write_receipt()
