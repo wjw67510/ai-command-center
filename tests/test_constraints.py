@@ -160,6 +160,9 @@ class ReceiptIntegrationTests(unittest.TestCase):
         executor = (ROOT / ".github" / "workflows" / "project-executor.yml").read_text(encoding="utf-8")
         self.assertIn("Do not publish externally, send messages, spend money, trade, deploy to production", executor)
         self.assertIn("Never modify GitHub Actions workflows", executor)
+        self.assertIn("Enforce central approval gates before any execution", executor)
+        self.assertIn("from load_constraints import requires_approval", executor)
+        self.assertIn("raise SystemExit(78)", executor)
 
     def test_no_workflow_contains_an_auto_merge_command(self):
         workflow_dir = ROOT / ".github" / "workflows"
