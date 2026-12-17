@@ -324,6 +324,19 @@ jobs:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
+            const taskId = process.env.TASK_ID;
+            const expectedTitle = "AI Command Center task " + taskId;
+            const { data: priorRuns } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner, repo, event: "repository_dispatch", per_page: 100
+            });
+            const alreadyExists = (priorRuns.workflow_runs || []).some(run =>
+              run.path === ".github/workflows/ai-command-center.yml" &&
+              run.display_title === expectedTitle
+            );
+            if (alreadyExists) {
+              core.setFailed("Idempotency guard: a target workflow already exists for child task " + taskId + "; refusing duplicate dispatch.");
+              return;
+            }
             const dispatchedAt = new Date().toISOString();
             await github.rest.repos.createDispatchEvent({
               owner, repo,
