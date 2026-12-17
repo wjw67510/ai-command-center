@@ -29,6 +29,9 @@ else:
     delivery_status = "needs_attention"
 receipt = {
     "schema_version": 1, "task_id": task_id, "repository": repository,
+    "parent_task_id": os.environ.get("PARENT_TASK_ID") or None,
+    "department_id": os.environ.get("DEPARTMENT_ID") or None,
+    "idempotency_key": os.environ.get("IDEMPOTENCY_KEY") or None,
     "workflow_run_id": run_id,
     "workflow_run_url": os.environ["GITHUB_SERVER_URL"] + "/" + repository + "/actions/runs/" + run_id,
     "commit_sha": os.environ["GITHUB_SHA"], "mode": mode,
