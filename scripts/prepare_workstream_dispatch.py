@@ -54,6 +54,9 @@ def build_dispatch_matrix(routes: dict[str, Any], plan: dict[str, Any],
             blocked.append({"department_id": department, "reason": ["project_not_executable_in_registry"]})
             continue
         repository = project.get("repository")
+        if row.get("repository") != repository:
+            blocked.append({"department_id": department, "reason": ["route_registry_repository_mismatch"]})
+            continue
         if not isinstance(repository, str) or repository.count("/") != 1:
             blocked.append({"department_id": department, "reason": ["invalid_registered_repository"]})
             continue
