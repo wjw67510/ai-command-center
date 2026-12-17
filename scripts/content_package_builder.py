@@ -57,13 +57,26 @@ def validate_package(data: dict) -> list[str]:
     return errors
 
 
+def build_douyin_outline(article: str) -> list[str]:
+    """Select up to three verbatim article sentences; never invent connective facts."""
+    normalized = re.sub(r"\s+", " ", article).strip()
+    candidates = [
+        part.strip()
+        for part in re.split(r"(?<=[。！？；.!?;])", normalized)
+        if len(part.strip()) >= 8
+    ]
+    if not candidates:
+        candidates = [normalized] if normalized else []
+    return candidates[:3]
+
+
 def build_markdown(data: dict) -> str:
     title = data["title"].strip()
     article = data["article"].strip()
     summary = data["summary"].strip()
     sources = data["sources"]
     claims = data.get("claims", [])
-    source_map = {item["id"]: item for item in sources}
+    douyin_beats = build_douyin_outline(article)
 
     lines = [
         f"# {title}", "",
@@ -71,12 +84,19 @@ def build_markdown(data: dict) -> str:
         "## 今日头条长文草稿", "",
         f"**摘要：** {summary}", "",
         article, "",
-        "## 抖音短视频口播底稿", "",
-        f"**开场：** {title}", "",
-        summary, "",
-        "**主体：**", "",
-        article, "",
-        "**结尾：** 你怎么看？欢迎补充有来源的资料与不同观点。", "",
+        "## 抖音短视频提炼草稿（需人工润色与计时）", "",
+        f"**开场钩子：** {title}", "",
+        f"**核心观点：** {summary}", "",
+        "**正文节选（按原文顺序，最多三句；不是完整口播稿）：**", "",
+    ]
+    if douyin_beats:
+        for index, beat in enumerate(douyin_beats, start=1):
+            lines.append(f"{index}. {beat}")
+    else:
+        lines.append("- 原文没有可提取的句子，请人工补写。")
+    lines += [
+        "", "**结尾建议：** 回到文章核心观点，提出一个具体问题邀请观众讨论。",
+        "", "> 本段仅为原文节选提纲，不含配音、镜头、字幕、素材或时长设计；不得把节选当作已完成视频脚本。", "",
         "## 事实核查清单", "",
     ]
     if claims:
@@ -95,6 +115,7 @@ def build_markdown(data: dict) -> str:
         "- [ ] 每条关键事实均有可靠来源；观点、推测和事实明确区分。",
         "- [ ] 检查标题是否夸大、误导或承诺收益；删除无法证实的表述。",
         "- [ ] 检查原创性、隐私、肖像、版权、平台规则及必要的 AI 内容标识。",
+        "- [ ] 人工完成口播润色、镜头/字幕/素材、时长与封面检查。",
         "- [ ] 人工确认最终文案、封面/视频素材与发布账号。",
         "- [ ] 发布需另行获得用户明确授权；本工具不会发布或发送内容。",
         "",
