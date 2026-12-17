@@ -82,6 +82,7 @@ def main() -> int:
     parser.add_argument("--projects", required=True)
     parser.add_argument("--outcomes", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--github-output")
     args = parser.parse_args()
     try:
         result = plan_next_wave(
@@ -96,7 +97,9 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     if args.github_output:
-        pass
+        with Path(args.github_output).open("a", encoding="utf-8") as handle:
+            handle.write("matrix=" + result["matrix_json"] + "\\n")
+            handle.write("dispatch_ready_count=" + str(result["dispatch_ready_count"]) + "\\n")
     print(json.dumps({k: v for k, v in result.items() if k != "matrix_json"}, ensure_ascii=False, indent=2))
     return 0
 
