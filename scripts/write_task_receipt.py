@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Write a correlated execution receipt with an evidence-based delivery state."""
 from __future__ import annotations
-import json, os, pathlib
+import json, os, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from load_constraints import constraints_block  # noqa: E402
 
 task_id = os.environ.get("TASK_ID") or os.environ["GITHUB_RUN_ID"]
 repository = os.environ["GITHUB_REPOSITORY"]
@@ -32,6 +35,7 @@ receipt = {
     "task_goal": os.environ.get("TASK_GOAL", ""),
     "execution_status": job_status, "delivery_status": delivery_status,
     "pull_request_url": pr_url, "deliverable_files": deliverable_files,
+    "constraints": constraints_block(mode=mode),
 }
 out = pathlib.Path("command-center-receipt/receipt.json")
 out.parent.mkdir(parents=True, exist_ok=True)

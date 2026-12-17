@@ -13,6 +13,10 @@ The repository keeps one central inbox and logical department labels in configur
 - `wjw67510/solana-meme-ai-researcher` — very-early Solana token discovery and risk research.
 - `wjw67510/wjw67510-rea-lab` — authorized web, Android, Electron, and native application analysis.
 
+## Permanent operating rules
+
+The user's standing requirements are recorded in [Commander Charter](docs/COMMANDER_CHARTER.md). Task intake and the daily radar reference this charter so operating rules do not depend on chat history.
+
 ## One-command task intake
 Open **Actions → AI Command Center - Universal Task Intake → Run workflow**. Describe the desired outcome and leave project/domain on auto-detect. The router currently uses deterministic keyword matching and registered domains; it does not understand intent semantically, resolve negation reliably, or decompose compound requests. You can also enter an exact registered project ID when you want to override automatic routing.
 

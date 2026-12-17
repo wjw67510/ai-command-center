@@ -7,6 +7,8 @@ import json
 import pathlib
 import re
 import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from load_constraints import verify_constraints_block
 
 
 def safe_regular_file(root: pathlib.Path, raw: str) -> pathlib.Path | None:
@@ -40,6 +42,7 @@ def main() -> int:
     parser.add_argument("--repository", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--pr-metadata", help="Live GitHub metadata for a claimed PR")
+    parser.add_argument("--require-constraints", action="store_true", help="Require a valid constitution compliance block.")
     args = parser.parse_args()
 
     errors: list[str] = []
@@ -73,6 +76,11 @@ def main() -> int:
         errors.append("commit_sha must be a full 40-character Git commit SHA")
     if not isinstance(receipt.get("task_goal"), str) or not receipt["task_goal"].strip():
         errors.append("receipt is missing task goal")
+
+    if "constraints" in receipt:
+        errors.extend(verify_constraints_block(receipt.get("constraints")))
+    elif args.require_constraints:
+        errors.append("constraints compliance block is required but missing")
 
     artifact_root = pathlib.Path(args.artifact_dir).resolve()
     pr_url = receipt.get("pull_request_url")

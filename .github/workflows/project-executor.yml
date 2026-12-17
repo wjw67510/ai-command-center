@@ -69,6 +69,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/validate_agent_paths.py -o "${RUNNER_TEMP}/validate_agent_paths.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/write_task_receipt.py -o "${RUNNER_TEMP}/write_task_receipt.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/verify_task_receipt.py -o "${RUNNER_TEMP}/verify_task_receipt.py"
+          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/load_constraints.py -o "${RUNNER_TEMP}/load_constraints.py"
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -76,6 +77,24 @@ jobs:
           allowed = {item["repository"] for item in data.get("projects", []) if item.get("status") in {"active", "registered"}}
           if repository not in allowed:
               raise SystemExit(f"Repository is not registered in AI Command Center: {repository}")
+          PY
+      - name: Enforce central approval gates before any execution
+        shell: bash
+        env:
+          TASK_GOAL: ${{ inputs.task_goal }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH="${RUNNER_TEMP}" python - <<'PY'
+          import os
+          from load_constraints import requires_approval
+
+          goal = os.environ.get("TASK_GOAL", "")
+          required, gates = requires_approval(goal)
+          if required:
+              print("BLOCKED: explicit human approval is required before execution.")
+              print("Approval gates: " + ", ".join(gates))
+              raise SystemExit(78)
+          print("Central approval gate check passed; no protected side effect was requested.")
           PY
       - name: Run meme researcher unit tests
         if: inputs.mode == 'tests' && github.repository == 'wjw67510/solana-meme-ai-researcher'
@@ -272,7 +291,7 @@ jobs:
             gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/pr-metadata.json"
             args+=(--pr-metadata "${RUNNER_TEMP}/pr-metadata.json")
           fi
-          python "${RUNNER_TEMP}/verify_task_receipt.py" "${args[@]}"
+          python "${RUNNER_TEMP}/verify_task_receipt.py" "${args[@]}" --require-constraints
       - name: Upload machine-readable task receipt
         if: always()
         uses: actions/upload-artifact@v4
