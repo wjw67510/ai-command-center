@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create deterministic per-workstream routes without claiming dispatch or execution."""
+"""Build deterministic, dependency-aware routes; never dispatch or claim execution."""
 from __future__ import annotations
 
 import argparse
@@ -11,9 +11,23 @@ from typing import Any
 EXECUTABLE_STATES = {"active", "registered"}
 
 
-def _task_id(parent_id: str, index: int, department: str, domain: str) -> str:
-    raw = f"{parent_id}|{index}|{department}|{domain}".encode()
-    return hashlib.sha256(raw).hexdigest()[:20]
+def _digest(*parts: str) -> str:
+    return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
+
+
+def _topological_order(dependencies: dict[str, list[str]]) -> list[str]:
+    remaining = {key: set(value) for key, value in dependencies.items()}
+    ordered = []
+    while remaining:
+        ready = sorted(key for key, value in remaining.items() if not value)
+        if not ready:
+            raise ValueError("workstream dependency cycle detected")
+        ordered.extend(ready)
+        for key in ready:
+            remaining.pop(key)
+        for value in remaining.values():
+            value.difference_update(ready)
+    return ordered
 
 
 def build_routes(plan: dict[str, Any], projects: dict[str, Any],
@@ -28,23 +42,43 @@ def build_routes(plan: dict[str, Any], projects: dict[str, Any],
         item.get("id"): set(item.get("capabilities", []))
         for item in capabilities.get("domains", []) if isinstance(item, dict)
     }
-    rows = []
-    seen = set()
+
+    department_ids = []
     for index, stream in enumerate(streams):
         if not isinstance(stream, dict):
             raise ValueError(f"workstream {index} must be an object")
         department = stream.get("department_id")
         domain = stream.get("domain")
         required = stream.get("required_capabilities", [])
+        deps = stream.get("depends_on", [])
         if not isinstance(department, str) or not department or not isinstance(domain, str) or not domain:
             raise ValueError(f"workstream {index} requires department_id and domain")
         if not isinstance(required, list) or not all(isinstance(x, str) and x for x in required):
             raise ValueError(f"workstream {index} has invalid required_capabilities")
-        key = (department, domain)
-        if key in seen:
-            raise ValueError(f"duplicate workstream route: {key}")
-        seen.add(key)
+        if not isinstance(deps, list) or not all(isinstance(x, str) and x for x in deps):
+            raise ValueError(f"workstream {index} has invalid depends_on")
+        if len(deps) != len(set(deps)) or department in deps:
+            raise ValueError(f"workstream {department} has duplicate or self dependencies")
+        department_ids.append(department)
+    if len(department_ids) != len(set(department_ids)):
+        raise ValueError("department_id values must be unique when building dependency routes")
+    known_departments = set(department_ids)
+    dependency_map = {}
+    for stream in streams:
+        department = stream["department_id"]
+        deps = stream.get("depends_on", [])
+        unknown = sorted(set(deps) - known_departments)
+        if unknown:
+            raise ValueError(f"unknown dependencies for {department}: {', '.join(unknown)}")
+        dependency_map[department] = deps
+    execution_order = _topological_order(dependency_map)
 
+    rows = []
+    parent_id = str(plan.get("task_id", ""))
+    for index, stream in enumerate(streams):
+        department = stream["department_id"]
+        domain = stream["domain"]
+        required = stream.get("required_capabilities", [])
         blockers = []
         known_caps = domain_index.get(domain)
         if known_caps is None:
@@ -70,20 +104,23 @@ def build_routes(plan: dict[str, Any], projects: dict[str, Any],
         else:
             candidates.sort(key=lambda p: (
                 domain in p.get("routing_domains", []),
-                p.get("routing_priority", 0) if isinstance(p.get("routing_priority", 0), int) else 0,
+                p.get("routing_priority", 0)
+                if isinstance(p.get("routing_priority", 0), int)
+                and not isinstance(p.get("routing_priority", 0), bool) else 0,
                 p.get("id", ""),
             ), reverse=True)
             selected = candidates[0]
 
+        task_id = _digest(parent_id, department, domain)[:20]
         rows.append({
             "workstream_index": index,
-            "workstream_task_id": _task_id(
-                str(plan.get("task_id", "")), index, department, domain
-            ),
+            "workstream_task_id": task_id,
+            "idempotency_key": _digest("workstream", parent_id, department, domain),
             "department_id": department,
             "domain": domain,
             "role": stream.get("role", "supporting"),
             "required_capabilities": required,
+            "depends_on_departments": dependency_map[department],
             "project_id": selected.get("id") if selected else None,
             "repository": selected.get("repository") if selected else None,
             "route_status": "blocked" if blockers else "routed_not_dispatched",
@@ -93,13 +130,15 @@ def build_routes(plan: dict[str, Any], projects: dict[str, Any],
             "evidence": None,
         })
 
+    by_department = {row["department_id"]: row for row in rows}
     return {
-        "schema_version": 1,
-        "parent_task_id": str(plan.get("task_id", "")),
+        "schema_version": 2,
+        "parent_task_id": parent_id,
         "coordination_status": "routes_prepared_dispatch_not_started",
         "workstream_count": len(rows),
         "routed_count": sum(x["route_status"] == "routed_not_dispatched" for x in rows),
         "blocked_count": sum(x["route_status"] == "blocked" for x in rows),
+        "execution_order": execution_order,
         "execution_started": False,
         "workstreams": rows,
         "policy": (
@@ -117,17 +156,19 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"- Workstreams: {result['workstream_count']}",
         f"- Routed (not dispatched): {result['routed_count']}",
         f"- Blocked: {result['blocked_count']}",
+        f"- Dependency-safe order: {' → '.join(result['execution_order'])}",
         "- Dispatch started: no",
         "- Execution started: no",
         "",
-        "| Department | Domain | Project | Repository | Status | Blockers |",
-        "|---|---|---|---|---|---|",
+        "| Department | Domain | Depends on | Project | Repository | Status | Blockers |",
+        "|---|---|---|---|---|---|---|",
     ]
     for row in result["workstreams"]:
         lines.append(
-            f"| {row['department_id']} | {row['domain']} | {row['project_id'] or '—'} | "
-            f"{row['repository'] or '—'} | {row['route_status']} | "
-            f"{'; '.join(row['blockers']) or 'None'} |"
+            f"| {row['department_id']} | {row['domain']} | "
+            f"{', '.join(row['depends_on_departments']) or '—'} | "
+            f"{row['project_id'] or '—'} | {row['repository'] or '—'} | "
+            f"{row['route_status']} | {'; '.join(row['blockers']) or 'None'} |"
         )
     lines.extend(["", result["policy"], ""])
     return "\n".join(lines)
