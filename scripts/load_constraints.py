@@ -108,7 +108,7 @@ def constraints_block(mode: str = "ai-agent") -> dict:
     return {
         "constitution_version": CONSTITUTION_VERSION,
         "digest": constitution_digest(),
-        "checked": True,
+        "loaded": True,
         "hard_constraints": list(HARD_CONSTRAINTS),
         "delivery_rule": DELIVERY_RULE,
         "no_auto_merge": True,
@@ -122,8 +122,8 @@ def verify_constraints_block(block) -> list[str]:
         return ["constraints block is missing or not an object"]
     if block.get("constitution_version") != CONSTITUTION_VERSION:
         errors.append("constraints.constitution_version is invalid")
-    if block.get("checked") is not True:
-        errors.append("constraints.checked must be true")
+    if block.get("loaded") is not True:
+        errors.append("constraints.loaded must be true")
     if block.get("no_auto_merge") is not True:
         errors.append("constraints.no_auto_merge must be true")
     if block.get("digest") != constitution_digest():
