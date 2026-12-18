@@ -547,8 +547,11 @@ jobs:
             const { data: priorRuns } = await github.rest.actions.listWorkflowRunsForRepo({
               owner, repo, event: "repository_dispatch", per_page: 100
             });
+            const expectedPath = process.env.TARGET_REPOSITORY === context.repo.owner + "/" + context.repo.repo
+              ? ".github/workflows/universal-task-intake.yml"
+              : ".github/workflows/ai-command-center.yml";
             const alreadyExists = (priorRuns.workflow_runs || []).some(run =>
-              run.path === ".github/workflows/ai-command-center.yml" &&
+              run.path === expectedPath &&
               run.display_title === expectedTitle
             );
             if (alreadyExists) {
@@ -593,7 +596,9 @@ jobs:
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
             const taskId = process.env.TASK_ID;
             const expectedTitle = "AI Command Center task " + taskId;
-            const expectedPath = ".github/workflows/ai-command-center.yml";
+            const expectedPath = process.env.TARGET_REPOSITORY === context.repo.owner + "/" + context.repo.repo
+              ? ".github/workflows/universal-task-intake.yml"
+              : ".github/workflows/ai-command-center.yml";
             const dispatchedAt = Date.parse(process.env.DISPATCHED_AT);
             if (!Number.isFinite(dispatchedAt)) {
               core.setFailed("Missing or invalid dispatch timestamp.");
