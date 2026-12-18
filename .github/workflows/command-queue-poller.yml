@@ -1,0 +1,56 @@
+name: AI Command Center - Scheduled Command Queue
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+concurrency:
+  group: command-queue-poller
+  cancel-in-progress: false
+
+jobs:
+  dispatch-pending-commands:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Dispatch owner-authored command issues once per body revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          issues="$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" --jq '.[] | select(.pull_request == null) | select(.user.login == "wjw67510") | select(.title | startswith("[COMMAND]")) | .number')"
+          if [ -z "$issues" ]; then
+            echo "No pending owner-authored command issues."
+            exit 0
+          fi
+
+          while IFS= read -r number; do
+            [ -n "$number" ] || continue
+            body="$(gh api "repos/$GH_REPO/issues/$number" --jq '.body // ""')"
+            [ -n "$body" ] || continue
+            digest="$(printf '%s' "$body" | sha256sum | cut -d ' ' -f 1)"
+            marker="<!-- command-dispatched:$number:$digest -->"
+            comments="$(gh api --paginate "repos/$GH_REPO/issues/$number/comments?per_page=100" --jq '.[].body')"
+            if printf '%s' "$comments" | grep -Fq "$marker"; then
+              echo "Issue #$number already dispatched for this body revision."
+              continue
+            fi
+
+            gh workflow run universal-task-intake.yml \
+              --ref main \
+              -f task_goal="$body" \
+              -f project_id=auto-detect \
+              -f task_domain=auto-detect \
+              -f deliverable_format=best-fit
+
+            gh issue comment "$number" --body "$marker Dispatched to the universal intake workflow; high-risk external actions remain approval-gated."
+            echo "Dispatched issue #$number ($digest)."
+          done <<< "$issues"
