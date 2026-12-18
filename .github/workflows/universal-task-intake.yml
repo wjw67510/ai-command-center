@@ -709,23 +709,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/workstream-result"
-          python - <<'PY'
-          import json, os, pathlib
-          verified = os.environ.get("VERIFY_OUTCOME") == "success"
-          job = os.environ.get("JOB_OUTCOME", "unknown")
-          status = "verified" if verified and job == "success" else ("failed" if job == "failure" else "not_started")
-          row = {
-              "task_id": os.environ["TASK_ID"],
-              "department_id": os.environ["DEPARTMENT_ID"],
-              "repository": os.environ["TARGET_REPOSITORY"],
-              "status": status,
-              "target_conclusion": os.environ.get("TARGET_CONCLUSION") or None,
-              "target_run_url": os.environ.get("TARGET_RUN_URL") or None,
-          }
-          pathlib.Path(os.environ["RUNNER_TEMP"], "workstream-result", row["task_id"] + ".json").write_text(
-              json.dumps(row, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
-          )
-          PY
+          python scripts/write_workstream_result.py \
+            --output "${RUNNER_TEMP}/workstream-result/${TASK_ID}.json" \
+            --task-id "$TASK_ID" \
+            --department-id "$DEPARTMENT_ID" \
+            --repository "$TARGET_REPOSITORY" \
+            --verify-outcome "$VERIFY_OUTCOME" \
+            --job-outcome "$JOB_OUTCOME" \
+            --target-conclusion "$TARGET_CONCLUSION" \
+            --target-run-url "$TARGET_RUN_URL"
       - name: Upload workstream outcome for parent aggregation
         if: always()
         uses: actions/upload-artifact@v4
