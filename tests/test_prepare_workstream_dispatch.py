@@ -41,6 +41,19 @@ class WorkstreamDispatchPreparationTests(unittest.TestCase):
         self.assertEqual(result["blocked"][0]["department_id"], "unknown")
         self.assertFalse(result["dispatch_started"])
 
+    def test_child_prompt_is_scoped_and_does_not_forward_parent_side_effects(self):
+        self.plan["task_goal"] = (
+            "Improve all projects, publish externally, send messages, spend money, "
+            "trade, and deploy to production"
+        )
+        item = build_dispatch_matrix(self.routes, self.plan, self.projects)["matrix"][0]
+        self.assertIn("internal engineering", item["task_goal"])
+        self.assertIn("Assigned department: research", item["task_goal"])
+        self.assertNotIn("publish externally", item["task_goal"])
+        self.assertNotIn("spend money", item["task_goal"])
+        self.assertNotIn("trade", item["task_goal"])
+        self.assertNotIn("deploy to production", item["task_goal"])
+
     def test_payload_contains_stable_parent_child_and_idempotency_ids(self):
         item = build_dispatch_matrix(self.routes, self.plan, self.projects)["matrix"][0]
         self.assertEqual(item["parent_task_id"], "parent-1")
