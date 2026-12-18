@@ -77,11 +77,11 @@ def build_dispatch_matrix(routes: dict[str, Any], plan: dict[str, Any],
             "improvements only within the assigned repository. Deliver a reviewed "
             "pull request or a concise evidence-backed report. If any requested "
             "work cannot be completed within this internal scope, record the "
-            "blocker and continue with safe work.\\n\\n"
-            f"Assigned department: {department}\\n"
-            f"Work domain: {domain}\\nRequired capabilities: "
-            f"{', '.join(capabilities) or 'not specified'}\\n"
-            f"Parent task ID: {parent_id}\\nWorkstream task ID: {task_id}"
+            "blocker and continue with safe work.\n\n"
+            f"Assigned department: {department}\n"
+            f"Work domain: {domain}\nRequired capabilities: "
+            f"{', '.join(capabilities) or 'not specified'}\n"
+            f"Parent task ID: {parent_id}\nWorkstream task ID: {task_id}"
         )
         matrix.append({
             "department_id": department,
