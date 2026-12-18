@@ -467,7 +467,7 @@ jobs:
   dispatch-workstreams:
     name: Dispatch ${{ matrix.department_id }} to ${{ matrix.repository }}
     needs: route
-    if: needs.route.outputs.coordination_required == 'true' && needs.route.outputs.approval_required != 'true' && needs.route.outputs.workstream_matrix != ''
+    if: needs.route.outputs.coordination_required == 'true' && needs.route.outputs.workstream_matrix != ''
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
