@@ -68,11 +68,20 @@ def build_dispatch_matrix(routes: dict[str, Any], plan: dict[str, Any],
         capabilities = row.get("required_capabilities", [])
         if not isinstance(domain, str) or not domain or not isinstance(capabilities, list):
             raise ValueError(f"invalid dispatch metadata for {department}")
+        # Do not forward the unscoped parent request to child agents: it may
+        # contain unrelated approval-gated actions. Each child receives a
+        # bounded, repository-internal task. External side effects remain held
+        # by the parent approval gate and the child repository's own controls.
         scoped_goal = (
-            f"{goal}\n\nAssigned department: {department}\n"
+            "Perform internal engineering, testing, research, and documentation "
+            "improvements only within the assigned repository. Deliver a reviewed "
+            "pull request or a concise evidence-backed report. If any requested "
+            "work cannot be completed within this internal scope, record the "
+            "blocker and continue with safe work.\n\n"
+            f"Assigned department: {department}\n"
             f"Work domain: {domain}\nRequired capabilities: "
             f"{', '.join(capabilities) or 'not specified'}\n"
-            f"Parent task: {parent_id}\nWorkstream task: {task_id}"
+            f"Parent task ID: {parent_id}\nWorkstream task ID: {task_id}"
         )
         matrix.append({
             "department_id": department,
