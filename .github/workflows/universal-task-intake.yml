@@ -126,7 +126,8 @@ jobs:
               echo "domain=${INPUT_DOMAIN:-auto-detect}"
               echo "format=${INPUT_FORMAT:-best-fit}"
             } >> "$GITHUB_OUTPUT"
-          fi      - name: Cache optional local router model
+          fi
+      - name: Cache optional local router model
         if: vars.ROUTER_LLM_ENABLED == '1' || vars.ROUTER_LLM_ENABLED == 'true'
         uses: actions/cache@v4
         with:
