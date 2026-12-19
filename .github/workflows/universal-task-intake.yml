@@ -517,9 +517,9 @@ jobs:
       - name: Verify cross-repository App credentials
         if: matrix.repository != github.repository
         env:
-          APP_ID: \${{ vars.CROSS_REPO_APP_ID }}
-          APP_PRIVATE_KEY: \${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
-          TARGET_REPOSITORY: \${{ matrix.repository }}
+          APP_ID: ${{ vars.CROSS_REPO_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          TARGET_REPOSITORY: ${{ matrix.repository }}
         run: |
           set -euo pipefail
           if [ -z "$APP_ID" ] || [ -z "$APP_PRIVATE_KEY" ]; then
