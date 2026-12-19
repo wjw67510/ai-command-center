@@ -386,11 +386,11 @@ jobs:
             });
             core.setOutput("task_id", String(context.runId));
             core.setOutput("dispatched_at", dispatchedAt);
-            core.summary.addHeading("Task accepted by GitHub")
-              .addText("Target: " + process.env.TARGET_REPOSITORY)
-              .addText("Task ID: " + context.runId)
-              .addText("Waiting for the target workflow to finish.")
-              .write();
+            await core.summary.addHeading("Task accepted by GitHub");
+            await core.summary.addText("Target: " + process.env.TARGET_REPOSITORY);
+            await core.summary.addText("Task ID: " + context.runId);
+            await core.summary.addText("Waiting for the target workflow to finish.");
+            await core.summary.write();
       - name: Wait for target execution and collect evidence
         id: wait-target
         timeout-minutes: 53
@@ -456,12 +456,12 @@ jobs:
               core.setFailed("Target run did not upload the required AI-agent evidence artifact.");
               return;
             }
-            core.summary.addHeading("Target execution " + targetRun.conclusion)
-              .addText("Target run: " + targetRun.html_url)
-              .addText("Task ID: " + taskId)
-              .addText("Conclusion: " + targetRun.conclusion);
+            await core.summary.addHeading("Target execution " + targetRun.conclusion);
+            await core.summary.addText("Target run: " + targetRun.html_url);
+            await core.summary.addText("Task ID: " + taskId);
+            await core.summary.addText("Conclusion: " + targetRun.conclusion);
             for (const artifact of artifacts) {
-              core.summary.addText("Artifact: " + artifact.name + " (" + artifact.size_in_bytes + " bytes)");
+              await core.summary.addText("Artifact: " + artifact.name + " (" + artifact.size_in_bytes + " bytes)");
             }
             await core.summary.write();
             core.setOutput("target_run_url", targetRun.html_url);
@@ -514,6 +514,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify cross-repository App credentials
+        if: matrix.repository != github.repository
+        env:
+          APP_ID: \${{ vars.CROSS_REPO_APP_ID }}
+          APP_PRIVATE_KEY: \${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          TARGET_REPOSITORY: \${{ matrix.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APP_ID" ] || [ -z "$APP_PRIVATE_KEY" ]; then
+            {
+              echo "## Cross-repository dispatch blocked"
+              echo "Target: **$TARGET_REPOSITORY**."
+              echo "Configure CROSS_REPO_APP_ID and CROSS_REPO_APP_PRIVATE_KEY in this coordinator, using a GitHub App installed only on the target repository."
+              echo "No secret or permission was changed automatically."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Create short-lived token for this exact external target repository
         id: app-token
         if: matrix.repository != github.repository
@@ -576,13 +593,13 @@ jobs:
               }
             });
             core.setOutput("dispatched_at", dispatchedAt);
-            await core.summary.addHeading("Workstream dispatch accepted")
-              .addText("Target: " + process.env.TARGET_REPOSITORY)
-              .addText("Department: " + process.env.DEPARTMENT_ID)
-              .addText("Parent task: " + process.env.PARENT_TASK_ID)
-              .addText("Child task: " + process.env.TASK_ID)
-              .addText("An accepted event is not proof of execution; receipt verification follows.")
-              .write();
+            await core.summary.addHeading("Workstream dispatch accepted");
+            await core.summary.addText("Target: " + process.env.TARGET_REPOSITORY);
+            await core.summary.addText("Department: " + process.env.DEPARTMENT_ID);
+            await core.summary.addText("Parent task: " + process.env.PARENT_TASK_ID);
+            await core.summary.addText("Child task: " + process.env.TASK_ID);
+            await core.summary.addText("An accepted event is not proof of execution; receipt verification follows.");
+            await core.summary.write();
       - name: Wait for the exact target workflow and require success
         id: wait-target
         timeout-minutes: 48
@@ -649,10 +666,10 @@ jobs:
             core.setOutput("target_run_id", String(targetRun.id));
             core.setOutput("target_run_url", targetRun.html_url);
             core.setOutput("target_conclusion", targetRun.conclusion || "unknown");
-            await core.summary.addHeading("Target workflow completed")
-              .addText("Run: " + targetRun.html_url)
-              .addText("Conclusion: " + targetRun.conclusion)
-              .write();
+            await core.summary.addHeading("Target workflow completed");
+            await core.summary.addText("Run: " + targetRun.html_url);
+            await core.summary.addText("Conclusion: " + targetRun.conclusion);
+            await core.summary.write();
             if (targetRun.conclusion !== "success") {
               core.setFailed("Target workflow concluded " + targetRun.conclusion + ".");
             }
