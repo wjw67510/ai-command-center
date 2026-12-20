@@ -80,6 +80,30 @@ class RoutingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             choose_project("scan Solana tokens", "solana-meme-ai-researcher", "finance_crypto", self.registry)
 
+    def test_video_factory_is_registered_but_paused_until_execution_adapter_is_verified(self):
+        self.registry["projects"].append({
+            "id": "free-ai-video-factory",
+            "repository": "wjw67510/free-ai-video-factory",
+            "status": "paused",
+            "routing_domains": ["video_audio"],
+            "routing_keywords": ["视频工厂", "hyperframes"],
+            "routing_priority": 85,
+        })
+        with self.assertRaises(ValueError):
+            choose_project("制作短视频", "auto-detect", "video_audio", self.registry)
+
+    def test_qicai_is_registered_but_paused_until_source_tree_is_expanded(self):
+        self.registry["projects"].append({
+            "id": "qicai-ai-v6-2",
+            "repository": "wjw67510/qicai-ai-v6-2",
+            "status": "paused",
+            "routing_domains": ["web_mobile"],
+            "routing_keywords": ["六合彩", "特码", "qicai"],
+            "routing_priority": 90,
+        })
+        with self.assertRaises(ValueError):
+            choose_project("分析六合彩特码", "auto-detect", "web_mobile", self.registry)
+
     def test_unknown_explicit_project_is_rejected(self):
         with self.assertRaises(ValueError):
             choose_project("do something", "not-registered", "auto-detect", self.registry)
