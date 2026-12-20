@@ -15,6 +15,7 @@ class SelectAgentContextTests(unittest.TestCase):
                 "config/projects.json": "{}",
                 "docs/CONTENT_DEPARTMENT_EXECUTION.md": "# Content publishing",
                 "docs/MULTI_DEPARTMENT_EXECUTION_READINESS.md": "# Execution readiness",
+                "docs/oversized-context.md": "x" * (20 * 1024),
                 "scripts/classify_task.py": "def classify(): pass",
                 "scripts/validate_agent_paths.py": "protected = True",
                 ".github/workflows/ci.yml": "name: protected",
@@ -47,6 +48,7 @@ class SelectAgentContextTests(unittest.TestCase):
             self.assertNotIn("scripts/validate_agent_paths.py", editable)
             self.assertNotIn(".github/workflows/ci.yml", editable + readonly)
             self.assertNotIn("data/snapshots.jsonl", editable + readonly)
+            self.assertNotIn("docs/oversized-context.md", editable + readonly)
             self.assertIn("README.md", readonly)
             self.assertIn("config/projects.json", readonly)
 
