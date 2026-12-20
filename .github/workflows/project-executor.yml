@@ -85,7 +85,11 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/write_task_receipt.py -o "${RUNNER_TEMP}/write_task_receipt.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/verify_task_receipt.py -o "${RUNNER_TEMP}/verify_task_receipt.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/load_constraints.py -o "${RUNNER_TEMP}/load_constraints.py"
-          curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/select_agent_context.py -o "${RUNNER_TEMP}/select_agent_context.py"
+          if [ "$GITHUB_REPOSITORY" = "wjw67510/ai-command-center" ] && [ -f scripts/select_agent_context.py ]; then
+            cp scripts/select_agent_context.py "${RUNNER_TEMP}/select_agent_context.py"
+          else
+            curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/select_agent_context.py -o "${RUNNER_TEMP}/select_agent_context.py"
+          fi
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
