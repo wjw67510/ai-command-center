@@ -18,7 +18,20 @@ def api_get(path, token):
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "ai-command-center-evidence-audit",
     })
-    with urllib.request.urlopen(req, timeout=25) as response:
+    try:
+        response_context = urllib.request.urlopen(req, timeout=25)
+    except urllib.error.HTTPError as exc:
+        # The default GITHUB_TOKEN is scoped to this repository. Public registered
+        # repositories can still be inspected anonymously when that token is denied.
+        if exc.code not in {401, 403, 404}:
+            raise
+        public_req = urllib.request.Request(API + path, headers={
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ai-command-center-daily-evidence-audit",
+        })
+        response_context = urllib.request.urlopen(public_req, timeout=25)
+    with response_context as response:
         value = json.loads(response.read().decode("utf-8"))
     if not isinstance(value, dict):
         raise ValueError("GitHub API response is not an object")
