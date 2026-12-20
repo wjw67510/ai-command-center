@@ -85,6 +85,11 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/write_task_receipt.py -o "${RUNNER_TEMP}/write_task_receipt.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/verify_task_receipt.py -o "${RUNNER_TEMP}/verify_task_receipt.py"
           curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/load_constraints.py -o "${RUNNER_TEMP}/load_constraints.py"
+          if [ "$GITHUB_REPOSITORY" = "wjw67510/ai-command-center" ] && [ -f scripts/select_agent_context.py ]; then
+            cp scripts/select_agent_context.py "${RUNNER_TEMP}/select_agent_context.py"
+          else
+            curl -fsSL https://raw.githubusercontent.com/wjw67510/ai-command-center/main/scripts/select_agent_context.py -o "${RUNNER_TEMP}/select_agent_context.py"
+          fi
           python - "$REPOSITORY" "${RUNNER_TEMP}/projects.json" <<'PY'
           import json, sys
           repository, path = sys.argv[1:]
@@ -187,10 +192,35 @@ jobs:
         env:
           TASK_GOAL: ${{ inputs.task_goal }}
           TASK_DOMAIN: ${{ inputs.task_domain }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          TASK_ID: ${{ inputs.task_id }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
           MODEL: ${{ steps.ollama-model.outputs.model }}
         run: |
           set -euo pipefail
+          task_id="${TASK_ID:-$GITHUB_RUN_ID}"
+          python "${RUNNER_TEMP}/select_agent_context.py" \
+            --registry "${RUNNER_TEMP}/projects.json" \
+            --repository "$GITHUB_REPOSITORY" \
+            --domain "$TASK_DOMAIN" \
+            --department "$DEPARTMENT_ID" \
+            --goal "$TASK_GOAL" \
+            --task-id "$task_id" \
+            --editable-output "${RUNNER_TEMP}/agent-editable-files.nul" \
+            --readonly-output "${RUNNER_TEMP}/agent-readonly-files.nul"
+          mapfile -d '' -t editable_files < "${RUNNER_TEMP}/agent-editable-files.nul"
+          mapfile -d '' -t readonly_files < "${RUNNER_TEMP}/agent-readonly-files.nul"
+          if [ "${#editable_files[@]}" -eq 0 ]; then
+            echo "No editable files were selected inside the registered allowlist." >&2
+            exit 2
+          fi
+          read_args=()
+          for file in "${readonly_files[@]}"; do read_args+=(--read "$file"); done
+          {
+            echo "## Selected local-agent context"
+            printf -- "- Editable: %s\n" "${editable_files[@]}"
+            printf -- "- Read-only: %s\n" "${readonly_files[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"
           cat > "${RUNNER_TEMP}/agent-task.md" <<'PROMPT'
           You are the execution agent inside a universal task coordinator.
           First inspect the repository, its existing conventions, and relevant tests.
@@ -213,12 +243,14 @@ jobs:
           USER TASK:
           PROMPT
           {
-            printf 'Domain: %s\nPreferred output format: %s\n\n' "$TASK_DOMAIN" "$DELIVERABLE_FORMAT"
+            printf 'Department: %s\nDomain: %s\nPreferred output format: %s\n\n' "$DEPARTMENT_ID" "$TASK_DOMAIN" "$DELIVERABLE_FORMAT"
             printf '%s\n' "$TASK_GOAL"
           } >> "${RUNNER_TEMP}/agent-task.md"
           attempt=1
           while [ "$attempt" -le 2 ]; do
             if aider --model "ollama_chat/$MODEL" \
+              --map-tokens 1024 --no-gitignore \
+              "${read_args[@]}" "${editable_files[@]}" \
               --message-file "${RUNNER_TEMP}/agent-task.md" \
               --yes --no-auto-commits --no-check-update --no-show-model-warnings; then
               break
@@ -258,7 +290,7 @@ jobs:
           fi
           python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY" --staged
           changed_files="$(git diff --cached --name-only)"
-          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)\.github/(workflows|actions)/|(^|/)(\.env($|\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\.(pem|p12|pfx|jks)$'; then
+          if printf '%s\\n' "$changed_files" | grep -Eiq '(^|/)\\.github/(workflows|actions)/|(^|/)scripts/(validate_agent_paths|select_agent_context|load_constraints|write_task_receipt|verify_task_receipt)\\.py$|(^|/)(\\.env($|\\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\\.(pem|p12|pfx|jks)$'; then
             echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2
             exit 3
           fi
