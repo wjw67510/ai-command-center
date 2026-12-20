@@ -111,7 +111,7 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(project["id"], "new-research-project")
 
     def test_paused_project_is_rejected(self):
-        self.registry["projects"][1]["status"] = "paused"
+        next(project for project in self.registry["projects"] if project["id"] == "solana-meme-ai-researcher")["status"] = "paused"
         with self.assertRaises(ValueError):
             choose_project("scan Solana tokens", "solana-meme-ai-researcher", "finance_crypto", self.registry)
 
