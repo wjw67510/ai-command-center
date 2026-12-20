@@ -136,6 +136,84 @@
         "deliverables/",
         "reports/"
       ]
+    },
+    {
+      "id": "free-ai-video-factory",
+      "repository": "wjw67510/free-ai-video-factory",
+      "purpose": "Free-first phone-managed video production, internal draft and quality verification before any public release.",
+      "status": "paused",
+      "routing_domains": [
+        "video_audio"
+      ],
+      "routing_keywords": [
+        "视频工厂",
+        "短视频",
+        "视频生成",
+        "配音",
+        "字幕",
+        "分镜",
+        "抖音",
+        "头条",
+        "douyin",
+        "tiktok",
+        "hyperframes"
+      ],
+      "routing_priority": 85,
+      "constraints": [
+        "free_first",
+        "no_paid_api_without_explicit_approval",
+        "public_publishing_requires_explicit_approval",
+        "no_auto_publish",
+        "maximum_three_drafts_per_day_only_after_end_to_end_quality_verification",
+        "real_render_artifacts_required"
+      ],
+      "agent_write_allowlist": [
+        "src/",
+        "scripts/",
+        "tests/",
+        "docs/",
+        "config/",
+        "assets/",
+        "video/",
+        "deliverables/",
+        "reports/"
+      ]
+    },
+    {
+      "id": "qicai-ai-v6-2",
+      "repository": "wjw67510/qicai-ai-v6-2",
+      "purpose": "Private Android lottery app; HK and Macau data, logic, training, backtests, recommendations, and settlement must be fully isolated.",
+      "status": "paused",
+      "routing_domains": [
+        "web_mobile"
+      ],
+      "routing_keywords": [
+        "qicai",
+        "七彩ai",
+        "ToAPP",
+        "APK彩票",
+        "六合彩",
+        "香港六合彩",
+        "澳门六合彩",
+        "特码",
+        "特肖",
+        "生肖"
+      ],
+      "routing_priority": 90,
+      "constraints": [
+        "hong_kong_and_macau_data_logic_training_backtests_recommendations_and_settlement_must_remain_fully_isolated",
+        "never_mix_hong_kong_and_macau_datasets_or_models",
+        "prioritize_te_ma_te_shengxiao_and_one_or_three_shengxiao",
+        "manual_data_entry_allowed_if_feeds_unreliable",
+        "no_prediction_certainty_or_guaranteed_returns",
+        "free_first",
+        "no_paid_api_without_explicit_approval"
+      ],
+      "agent_write_allowlist": [
+        "docs/",
+        "deliverables/",
+        "reports/"
+      ]
     }
   ]
 }
