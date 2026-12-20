@@ -8,6 +8,22 @@ class RoutingTests(unittest.TestCase):
         self.registry = {
             "projects": [
                 {
+                    "id": "free-ai-video-factory",
+                    "repository": "wjw67510/free-ai-video-factory",
+                    "status": "paused",
+                    "routing_domains": ["video_audio"],
+                    "routing_keywords": ["视频工厂", "短视频", "douyin", "hyperframes"],
+                    "routing_priority": 85,
+                },
+                {
+                    "id": "qicai-ai-v6-2",
+                    "repository": "wjw67510/qicai-ai-v6-2",
+                    "status": "paused",
+                    "routing_domains": ["web_mobile"],
+                    "routing_keywords": ["六合彩", "特码", "特肖", "生肖", "qicai"],
+                    "routing_priority": 90,
+                },
+                {
                     "id": "ai-command-center",
                     "repository": "wjw67510/ai-command-center",
                     "status": "active",
@@ -33,6 +49,25 @@ class RoutingTests(unittest.TestCase):
                 },
             ]
         }
+
+
+    def test_video_factory_is_not_routed_until_its_execution_adapter_is_verified(self):
+        with self.assertRaisesRegex(ValueError, "Project is not executable"):
+            choose_project(
+                "Prepare three short videos for Douyin with HyperFrames",
+                "auto-detect",
+                "video_audio",
+                self.registry,
+            )
+
+    def test_qicai_lottery_project_stays_blocked_until_source_tree_is_available(self):
+        with self.assertRaisesRegex(ValueError, "Project is not executable"):
+            choose_project(
+                "分析六合彩特码和特肖生肖，生成APK报告",
+                "auto-detect",
+                "web_mobile",
+                self.registry,
+            )
 
     def test_explicit_project_wins(self):
         project, _ = choose_project("write an article about Solana", "rea-lab", "content", self.registry)
