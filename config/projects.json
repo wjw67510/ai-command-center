@@ -136,6 +136,105 @@
         "deliverables/",
         "reports/"
       ]
+    },
+    {
+      "id": "free-ai-video-factory",
+      "repository": "wjw67510/free-ai-video-factory",
+      "purpose": "Phone-managed, free-first short-video production with real B-roll, narration, music, subtitles, source licensing, quality checks, and human approval before publication.",
+      "domains": [
+        "video_audio",
+        "image",
+        "content",
+        "automation"
+      ],
+      "routing_domains": [
+        "video_audio"
+      ],
+      "routing_keywords": [
+        "video factory",
+        "short video",
+        "youtube shorts",
+        "douyin",
+        "tiktok",
+        "hyperframes",
+        "视频工厂",
+        "短视频",
+        "视频制作",
+        "视频生成",
+        "配音",
+        "字幕",
+        "分镜",
+        "抖音",
+        "头条"
+      ],
+      "routing_priority": 85,
+      "default_mode": "ai-agent",
+      "status": "paused",
+      "constraints": [
+        "free_and_open_source_first",
+        "no_paid_api_or_prepaid_service_without_user_approval",
+        "public_publishing_requires_explicit_user_approval",
+        "no_auto_publish_or_auto_send",
+        "quality_gates_before_delivery_and_reduce_daily_volume_when_quality_fails",
+        "maximum_three_draft_videos_per_day_only_after_pipeline_verification",
+        "do_not_treat_static_svg_cards_as_finished_production_video",
+        "report_real_render_artifacts_and_media_quality_checks"
+      ],
+      "agent_write_allowlist": [
+        "src/",
+        "scripts/",
+        "tests/",
+        "docs/",
+        "config/",
+        "assets/",
+        "video/",
+        "deliverables/",
+        "reports/"
+      ]
+    },
+    {
+      "id": "qicai-ai-v6-2",
+      "repository": "wjw67510/qicai-ai-v6-2",
+      "purpose": "Private Android APK project for lottery research and app workflows; Hong Kong and Macau data, logic, models, backtests, recommendations, and settlement must remain isolated.",
+      "domains": [
+        "web_mobile",
+        "software",
+        "data"
+      ],
+      "routing_domains": [
+        "web_mobile"
+      ],
+      "routing_keywords": [
+        "qicai",
+        "七彩ai",
+        "七彩AI",
+        "ToAPP",
+        "APK lottery",
+        "六合彩",
+        "香港六合彩",
+        "澳门六合彩",
+        "特码",
+        "特肖",
+        "生肖"
+      ],
+      "routing_priority": 90,
+      "default_mode": "authorized_analysis",
+      "status": "paused",
+      "constraints": [
+        "hong_kong_and_macau_data_logic_training_backtests_recommendations_and_settlement_must_remain_fully_isolated",
+        "never_mix_hong_kong_and_macau_datasets_or_models",
+        "prioritize_te_ma_te_shengxiao_and_one_or_three_shengxiao_outputs_only",
+        "manual_data_entry_is_allowed_when_feeds_are_unreliable",
+        "no_claim_of_prediction_certainty_or_guaranteed_returns",
+        "free_and_open_source_first",
+        "no_paid_api_or_prepaid_service_without_user_approval",
+        "no_apk_distribution_or_external_publication_without_user_approval"
+      ],
+      "agent_write_allowlist": [
+        "docs/",
+        "deliverables/",
+        "reports/"
+      ]
     }
   ]
 }
