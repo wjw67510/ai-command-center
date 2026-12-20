@@ -11,8 +11,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 TEXT_SUFFIXES = {".md", ".py", ".json", ".yaml", ".yml", ".toml", ".sh", ".txt"}
-MAX_CONTEXT_FILE_BYTES = 64 * 1024
-MAX_EDITABLE_CONTEXT_BYTES = 160 * 1024
+MAX_CONTEXT_FILE_BYTES = 16 * 1024
+MAX_EDITABLE_CONTEXT_BYTES = 12 * 1024
+MAX_READONLY_CONTEXT_BYTES = 8 * 1024
 PROTECTED_FILES = {
     "scripts/validate_agent_paths.py",
     "scripts/select_agent_context.py",
@@ -101,7 +102,7 @@ def select_agent_context(
     department_id: str,
     goal: str,
     task_id: str,
-    max_files: int = 8,
+    max_files: int = 6,
     max_bytes: int = MAX_EDITABLE_CONTEXT_BYTES,
 ) -> tuple[list[str], list[str]]:
     """Return editable and read-only paths, bounded by the registered project policy."""
@@ -163,9 +164,15 @@ def select_agent_context(
 
     readonly_ranked.sort(key=lambda item: (-item[0], READONLY_PRIORITY.index(item[1]) if item[1] in READONLY_PRIORITY else len(READONLY_PRIORITY), item[1]))
     readonly: list[str] = []
-    for _score, raw, _size in readonly_ranked:
-        if raw not in editable and len(readonly) < 6:
+    readonly_bytes = 0
+    for _score, raw, size in readonly_ranked:
+        if (
+            raw not in editable
+            and len(readonly) < 4
+            and readonly_bytes + size <= MAX_READONLY_CONTEXT_BYTES
+        ):
             readonly.append(raw)
+            readonly_bytes += size
 
     return editable, readonly
 
