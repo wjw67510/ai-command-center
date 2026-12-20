@@ -187,10 +187,35 @@ jobs:
         env:
           TASK_GOAL: ${{ inputs.task_goal }}
           TASK_DOMAIN: ${{ inputs.task_domain }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          TASK_ID: ${{ inputs.task_id }}
           DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
           MODEL: ${{ steps.ollama-model.outputs.model }}
         run: |
           set -euo pipefail
+          task_id="${TASK_ID:-$GITHUB_RUN_ID}"
+          python scripts/select_agent_context.py \
+            --registry "${RUNNER_TEMP}/projects.json" \
+            --repository "$GITHUB_REPOSITORY" \
+            --domain "$TASK_DOMAIN" \
+            --department "$DEPARTMENT_ID" \
+            --goal "$TASK_GOAL" \
+            --task-id "$task_id" \
+            --editable-output "${RUNNER_TEMP}/agent-editable-files.nul" \
+            --readonly-output "${RUNNER_TEMP}/agent-readonly-files.nul"
+          mapfile -d '' -t editable_files < "${RUNNER_TEMP}/agent-editable-files.nul"
+          mapfile -d '' -t readonly_files < "${RUNNER_TEMP}/agent-readonly-files.nul"
+          if [ "${#editable_files[@]}" -eq 0 ]; then
+            echo "No editable files were selected inside the registered allowlist." >&2
+            exit 2
+          fi
+          read_args=()
+          for file in "${readonly_files[@]}"; do read_args+=(--read "$file"); done
+          {
+            echo "## Selected local-agent context"
+            printf -- "- Editable: %s\n" "${editable_files[@]}"
+            printf -- "- Read-only: %s\n" "${readonly_files[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"
           cat > "${RUNNER_TEMP}/agent-task.md" <<'PROMPT'
           You are the execution agent inside a universal task coordinator.
           First inspect the repository, its existing conventions, and relevant tests.
@@ -213,12 +238,14 @@ jobs:
           USER TASK:
           PROMPT
           {
-            printf 'Domain: %s\nPreferred output format: %s\n\n' "$TASK_DOMAIN" "$DELIVERABLE_FORMAT"
+            printf 'Department: %s\nDomain: %s\nPreferred output format: %s\n\n' "$DEPARTMENT_ID" "$TASK_DOMAIN" "$DELIVERABLE_FORMAT"
             printf '%s\n' "$TASK_GOAL"
           } >> "${RUNNER_TEMP}/agent-task.md"
           attempt=1
           while [ "$attempt" -le 2 ]; do
             if aider --model "ollama_chat/$MODEL" \
+              --map-tokens 1024 --no-gitignore \
+              "${read_args[@]}" "${editable_files[@]}" \
               --message-file "${RUNNER_TEMP}/agent-task.md" \
               --yes --no-auto-commits --no-check-update --no-show-model-warnings; then
               break
@@ -258,7 +285,149 @@ jobs:
           fi
           python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY" --staged
           changed_files="$(git diff --cached --name-only)"
-          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)\.github/(workflows|actions)/|(^|/)(\.env($|\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\.(pem|p12|pfx|jks)$'; then
+          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)\.github/(workflows|actions)/|(^|/)scripts/(validate_agent_paths|select_agent_context|load_constraints|write_task_receipt|verify_task_receipt)\.py$|(^|/)(\.env($|\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\.(pem|p12|pfx|jks)            echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2
+            exit 3
+          fi
+          if git diff --cached --no-ext-diff --unified=0 | grep -Eiq 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}'; then
+            echo "Potential secret material detected in the patch; refusing to publish it." >&2
+            exit 3
+          fi
+          git diff --cached --check
+          git config user.name "AI Command Center"
+          git config user.email "actions@users.noreply.github.com"
+          branch="ai-agent/${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git commit -m "AI agent: automated task update"
+          gh auth setup-git
+          git push origin "$branch"
+          title="AI agent task: ${TASK_GOAL:0:60}"
+          title="${title:0:120}"
+          pr_url="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$DEFAULT_BRANCH" --head "$branch" \
+            --title "$title" \
+            --body "Automated, review-required output from the free local Ollama/Aider agent.\n\nTask: ${TASK_GOAL}\n\nWorkflow: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n\nThis PR is not auto-merged. Review the diff and wait for repository CI before merging.")"
+          mkdir -p ai-agent-result
+          printf "%s\n" "$pr_url" > ai-agent-result/PR_URL.txt
+      - name: Write machine-readable task receipt
+        if: always()
+        shell: bash
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          PARENT_TASK_ID: ${{ inputs.parent_task_id }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
+          TASK_GOAL: ${{ inputs.task_goal }}
+          TASK_MODE: ${{ inputs.mode }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python "${RUNNER_TEMP}/write_task_receipt.py"
+      - name: Verify local AI-agent delivery evidence
+        if: inputs.mode == 'ai-agent' && success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK_ID: ${{ inputs.task_id }}
+          PARENT_TASK_ID: ${{ inputs.parent_task_id }}
+          DEPARTMENT_ID: ${{ inputs.department_id }}
+          IDEMPOTENCY_KEY: ${{ inputs.idempotency_key }}
+        run: |
+          set -euo pipefail
+          task_id="${TASK_ID:-$GITHUB_RUN_ID}"
+          args=(--receipt command-center-receipt/receipt.json --artifact-dir "$GITHUB_WORKSPACE" --task-id "$task_id" --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID")
+          [ -z "$PARENT_TASK_ID" ] || args+=(--parent-task-id "$PARENT_TASK_ID")
+          [ -z "$DEPARTMENT_ID" ] || args+=(--department-id "$DEPARTMENT_ID")
+          [ -z "$IDEMPOTENCY_KEY" ] || args+=(--idempotency-key "$IDEMPOTENCY_KEY")
+          if [ -s ai-agent-result/PR_URL.txt ]; then
+            pr_url="$(cat ai-agent-result/PR_URL.txt)"
+            gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json url,state,headRefName,isDraft > "${RUNNER_TEMP}/pr-metadata.json"
+            args+=(--pr-metadata "${RUNNER_TEMP}/pr-metadata.json")
+          fi
+          python "${RUNNER_TEMP}/verify_task_receipt.py" "${args[@]}" --require-constraints
+      - name: Upload machine-readable task receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-center-receipt-${{ inputs.task_id || github.run_id }}
+          path: command-center-receipt/receipt.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload AI agent patch and deliverables
+        if: always() && inputs.mode == 'ai-agent'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-agent-deliverables
+          path: |
+            ai-agent-result/
+            deliverables/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Validate and run pinned REA analysis
+        if: inputs.mode == 'rea-js-analysis'
+        shell: bash
+        env:
+          TARGET_PATH: ${{ inputs.target_path }}
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REPOSITORY}" = "wjw67510/wjw67510-rea-lab"
+          test -n "${TARGET_PATH}"
+          case "${TARGET_PATH}" in /*|..|../*|*/../*) echo "Target must remain inside the repository" >&2; exit 2;; esac
+          target="$(realpath -e -- "${GITHUB_WORKSPACE}/${TARGET_PATH}")"
+          workspace="$(realpath -e -- "${GITHUB_WORKSPACE}")"
+          case "$target" in "$workspace/"*) ;; *) echo "Target escapes workspace" >&2; exit 2;; esac
+          if [[ ! -d "$target" && "$target" != *.asar ]]; then
+            echo "Target must be an application directory or .asar file" >&2
+            exit 2
+          fi
+          npm install --prefix "${RUNNER_TEMP}/rea-tool" --no-audit --no-fund --ignore-scripts --save-exact rea-agents@7.0.0
+          "${RUNNER_TEMP}/rea-tool/node_modules/.bin/rea" analyze-javascript-application "$target" --json --full-output --detail complete > "${RUNNER_TEMP}/rea-analysis.json"
+      - name: Write result report
+        id: report
+        if: always()
+        shell: bash
+        env:
+          TASK_GOAL: ${{ inputs.task_goal }}
+          TASK_MODE: ${{ inputs.mode }}
+          TASK_DOMAIN: ${{ inputs.task_domain }}
+          DELIVERABLE_FORMAT: ${{ inputs.deliverable_format }}
+          MODEL_USED: ${{ steps.ollama-model.outputs.model }}
+          OLLAMA_CONTEXT_LENGTH: ${{ steps.ollama-runtime.outputs.context_length }}
+          UPSTREAM_RESULT: ${{ inputs.upstream_result }}
+        run: |
+          set -euo pipefail
+          mkdir -p command-center-report
+          {
+            echo "# Command Center Result"
+            echo
+            echo "- Repository: ${GITHUB_REPOSITORY}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- Requested mode: ${TASK_MODE}"
+            echo "- Domain: ${TASK_DOMAIN}"
+            echo "- Preferred output: ${DELIVERABLE_FORMAT}"
+            echo "- Local model: ${MODEL_USED:-not-used}"
+            echo "- Ollama context target: ${OLLAMA_CONTEXT_LENGTH:-not-applicable} tokens"
+            echo "- Task: ${TASK_GOAL}"
+            echo "- Executor job result: ${{ job.status }}"
+            echo "- Upstream qualification result: ${UPSTREAM_RESULT}"
+            echo
+            if [[ "${{ job.status }}" == "success" ]]; then
+              echo "## Result"
+              echo "Configured task steps completed. Review generated artifacts/PR and CI; unavailable external capabilities are not implied."
+            else
+              echo "## Result"
+              echo "The task did not complete successfully. Open the workflow run above for the failed step."
+            fi
+          } > command-center-report/RESULT.md
+          echo "path=command-center-report/RESULT.md" >> "$GITHUB_OUTPUT"
+          cat command-center-report/RESULT.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload result report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-center-result
+          path: command-center-report/
+          if-no-files-found: warn
+          retention-days: 30
+; then
             echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2
             exit 3
           fi
