@@ -177,6 +177,12 @@
         "video/",
         "deliverables/",
         "reports/"
+      ],
+      "domains": [
+        "video_audio",
+        "image",
+        "content",
+        "automation"
       ]
     },
     {
@@ -213,6 +219,11 @@
         "docs/",
         "deliverables/",
         "reports/"
+      ],
+      "domains": [
+        "web_mobile",
+        "software",
+        "data"
       ]
     }
   ]
