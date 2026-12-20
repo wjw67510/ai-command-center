@@ -285,7 +285,8 @@ jobs:
           fi
           python "${RUNNER_TEMP}/validate_agent_paths.py" "${RUNNER_TEMP}/projects.json" "$GITHUB_REPOSITORY" --staged
           changed_files="$(git diff --cached --name-only)"
-          if printf '%s\n' "$changed_files" | grep -Eiq '(^|/)\.github/(workflows|actions)/|(^|/)scripts/(validate_agent_paths|select_agent_context|load_constraints|write_task_receipt|verify_task_receipt)\.py$|(^|/)(\.env($|\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\.(pem|p12|pfx|jks)            echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2
+          if printf '%s\\n' "$changed_files" | grep -Eiq '(^|/)\\.github/(workflows|actions)/|(^|/)scripts/(validate_agent_paths|select_agent_context|load_constraints|write_task_receipt|verify_task_receipt)\\.py$|(^|/)(\\.env($|\\.)|.*secret.*|.*credential.*|.*private.?key.*|id_rsa|id_ed25519)(/|$)|\\.(pem|p12|pfx|jks)$'; then
+            echo "Protected workflow or sensitive credential path detected; refusing to publish the patch." >&2
             exit 3
           fi
           if git diff --cached --no-ext-diff --unified=0 | grep -Eiq 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}'; then
