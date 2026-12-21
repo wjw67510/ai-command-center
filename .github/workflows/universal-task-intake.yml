@@ -341,13 +341,13 @@ jobs:
           raw = os.environ.get("RAW_PRIVATE_KEY", "").strip()
           if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ("'", '"'):
               raw = raw[1:-1].strip()
-          key = raw.replace("\\\\n", "\n").replace("\\r", "")
+          key = raw.replace("\\n", "\n").replace("\\r", "")
           key = "\n".join(line.rstrip() for line in key.splitlines()).strip() + "\n"
           valid = (
-              key.startswith("-----BEGIN RSA PRIVATE KEY-----\\n") and
+              key.startswith("-----BEGIN RSA PRIVATE KEY-----\n") and
               key.rstrip().endswith("-----END RSA PRIVATE KEY-----")
           ) or (
-              key.startswith("-----BEGIN PRIVATE KEY-----\\n") and
+              key.startswith("-----BEGIN PRIVATE KEY-----\n") and
               key.rstrip().endswith("-----END PRIVATE KEY-----")
           )
           if not valid:
@@ -360,7 +360,7 @@ jobs:
           if delimiter in key:
               raise SystemExit("Private-key output delimiter collision.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"private_key<<{delimiter}\\n{key}{delimiter}\\n")
+              output.write(f"private_key<<{delimiter}\n{key}{delimiter}\n")
           PY
       - name: Create short-lived token scoped to the selected target only
         id: app-token
@@ -386,7 +386,7 @@ jobs:
           script: |
             const [owner, repo] = process.env.TARGET_REPOSITORY.split("/");
             const taskId = process.env.TASK_ID;
-            if (!taskId || !/^\\d+$/.test(taskId)) {
+            if (!taskId || !/^\d+$/.test(taskId)) {
               core.setFailed("Coordinator run ID is missing or invalid; refusing to dispatch an uncorrelated task.");
               return;
             }
