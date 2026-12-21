@@ -328,12 +328,46 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 2
           fi
+      - name: Normalize and validate GitHub App private key without exposing it
+        id: normalize-key
+        env:
+          RAW_PRIVATE_KEY: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          raw = os.environ.get("RAW_PRIVATE_KEY", "").strip()
+          if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ("'", '"'):
+              raw = raw[1:-1].strip()
+          key = raw.replace("\\\\n", "\n").replace("\\r", "")
+          key = "\n".join(line.rstrip() for line in key.splitlines()).strip() + "\n"
+          valid = (
+              key.startswith("-----BEGIN RSA PRIVATE KEY-----\\n") and
+              key.rstrip().endswith("-----END RSA PRIVATE KEY-----")
+          ) or (
+              key.startswith("-----BEGIN PRIVATE KEY-----\\n") and
+              key.rstrip().endswith("-----END PRIVATE KEY-----")
+          )
+          if not valid:
+              raise SystemExit(
+                  "CROSS_REPO_APP_PRIVATE_KEY is not a valid multiline PEM value. "
+                  "Replace the GitHub Actions secret with the complete downloaded .pem contents; "
+                  "do not paste the key into logs or issues."
+              )
+          delimiter = "APP_PRIVATE_KEY_EOF"
+          if delimiter in key:
+              raise SystemExit("Private-key output delimiter collision.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"private_key<<{delimiter}\\n{key}{delimiter}\\n")
+          PY
       - name: Create short-lived token scoped to the selected target only
         id: app-token
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ vars.CROSS_REPO_APP_ID }}
-          private-key: ${{ secrets.CROSS_REPO_APP_PRIVATE_KEY }}
+          private-key: ${{ steps.normalize-key.outputs.private_key }}
           owner: ${{ needs.route.outputs.repository_owner }}
           repositories: ${{ needs.route.outputs.repository_name }}
           permission-contents: write
@@ -387,7 +421,7 @@ jobs:
             core.setOutput("task_id", String(context.runId));
             core.setOutput("dispatched_at", dispatchedAt);
             await core.summary.addHeading("Task accepted by GitHub");
-            await core.summary.addText("Target: " + process.env.TARGET_REPOSITORY);
+            await core.summary.addRaw("Target: " + process.env.TARGET_REPOSITORY).write();
             await core.summary.addText("Task ID: " + context.runId);
             await core.summary.addText("Waiting for the target workflow to finish.");
             await core.summary.write();
