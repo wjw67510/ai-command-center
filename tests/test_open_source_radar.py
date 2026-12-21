@@ -62,13 +62,19 @@ class OpenSourceRadarTests(unittest.TestCase):
         self.assertGreater(value, 0)
         self.assertTrue(any("许可证未确认" in reason for reason in reasons))
 
-
-    def test_searches_are_driven_by_documented_capability_gaps(self):
+    def test_searches_cover_new_domestic_publishing_and_media_gaps(self):
         gap_ids = {gap_id for _, _, gap_id in RADAR.SEARCHES}
-        self.assertIn("durable-runtime", gap_ids)
-        self.assertIn("agent-sandbox", gap_ids)
-        self.assertIn("browser-automation", gap_ids)
-        self.assertEqual(len(gap_ids), len(RADAR.SEARCHES))
+        self.assertTrue({
+            "china-social-publishing",
+            "local-video-rendering",
+            "free-local-tts",
+            "small-business-demand"
+        }.issubset(gap_ids))
+
+    def test_search_gap_ids_are_unique(self):
+        gap_ids = [gap_id for _, _, gap_id in RADAR.SEARCHES]
+        self.assertEqual(len(gap_ids), len(set(gap_ids)))
+
 
 if __name__ == "__main__":
     unittest.main()
