@@ -50,3 +50,11 @@ Promising open-source repositories are automatically registered as isolated cand
 - A status may move to **verified** only with a reproducible end-to-end run link and a concrete artifact/PR or other acceptance evidence.
 - Keep unconnected departments visible, but label them **scaffold** or **planned** rather than implying they can execute.
 - Do not report a capability as complete based only on a README statement, configuration entry, unit test, or successful agent exit code.
+
+
+## Unified daily evidence audit
+
+- **Status: partial until the first scheduled/manual run produces a retained artifact.** The `Daily Unified Evidence Audit` workflow reads every project in `config/projects.json`, records up to five recent workflow runs per non-paused repository (run ID, URL, branch, event, commit SHA, timestamps, status), and lists artifacts confirmed by the Actions API.
+- Each run emits JSON and Markdown as a GitHub Actions artifact retained for 90 days. The workflow summary also contains the human-readable report. Paused repositories are explicitly marked paused; unavailable and no-run states are not treated as success.
+- A green workflow is evidence about that workflow run only. It does not upgrade a project capability to verified; `verified` still requires capability-specific end-to-end acceptance evidence.
+- Scheduled daily execution is configured for 04:35 UTC; manual `workflow_dispatch` is also available. The first successful run is the acceptance gate for this mechanism.

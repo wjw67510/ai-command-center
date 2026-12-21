@@ -1,0 +1,45 @@
+name: Daily Unified Evidence Audit
+
+on:
+  schedule:
+    - cron: "35 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: daily-unified-evidence-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Check registered repositories and preserve run evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out command center
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate governing constraints
+        run: |
+          set -euo pipefail
+          python scripts/load_constraints.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect workflow and artifact evidence
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/daily_evidence_audit.py
+          cat daily-evidence-report/daily-evidence-audit.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve daily report
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-daily-evidence-audit-${{ github.run_id }}
+          path: daily-evidence-report/
+          if-no-files-found: error
+          retention-days: 90
