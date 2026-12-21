@@ -10,7 +10,10 @@
     "data_analytics_and_blockchain_research",
     "free_self_hosting_and_deployment",
     "image_video_audio_and_content_tools",
+    "china_social_platform_publishing_wechat_toutiao_douyin",
+    "local_video_rendering_and_chinese_offline_tts",
     "business_productivity_and_education",
+    "small_business_customer_demand_and_service_opportunities",
     "iot_and_robotics"
   ],
   "discovery_sources": [
@@ -56,27 +59,15 @@
     "reusable_assets_and_productization_potential"
   ],
   "output": {
-    "format": [
-      "markdown",
-      "json"
-    ],
+    "format": ["markdown", "json"],
     "artifact_name": "daily-open-source-radar",
     "retention_days": 30,
     "status_values": [
-      "candidate",
-      "registered_isolated",
-      "commercial_analysis",
-      "security_review",
-      "approved_for_trial",
-      "trial_running",
-      "trial_passed",
-      "integration_pr",
-      "integrated",
-      "rejected",
-      "blocked_paid_dependency",
-      "blocked_authorization",
-      "blocked_license",
-      "validation_failed"
+      "candidate", "registered_isolated", "commercial_analysis",
+      "security_review", "approved_for_trial", "trial_running",
+      "trial_passed", "integration_pr", "integrated", "rejected",
+      "blocked_paid_dependency", "blocked_authorization",
+      "blocked_license", "validation_failed"
     ]
   }
 }
