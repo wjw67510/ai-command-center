@@ -37,15 +37,27 @@ jobs:
             echo "No candidate code may be auto-installed or executed merely because it was discovered."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Run metadata-only discovery
+        id: discovery
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/open_source_radar.py
       - name: Assess commercial opportunity hypotheses (no paid APIs)
+        if: always()
         run: python scripts/commercial_opportunity_assessor.py
-      - name: Upload daily report
+      - name: Add discovery report to run summary
+        if: always()
+        run: |
+          if [ -f open-source-radar-report/report.md ]; then
+            cat open-source-radar-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Discovery report unavailable" >> "$GITHUB_STEP_SUMMARY"
+            echo "The discovery step did not create its report. Inspect its logs; do not interpret this run as a successful empty scan." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload daily report even when discovery is partial or failed
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-open-source-radar
+          name: daily-open-source-radar-${{ github.run_id }}
           path: open-source-radar-report/
           if-no-files-found: error
           retention-days: 30

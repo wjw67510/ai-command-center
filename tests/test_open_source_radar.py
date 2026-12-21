@@ -2,6 +2,8 @@ import datetime as dt
 import importlib.util
 import pathlib
 import unittest
+from unittest import mock
+import urllib.error
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "open_source_radar.py"
 SPEC = importlib.util.spec_from_file_location("open_source_radar", SCRIPT)
@@ -74,6 +76,45 @@ class OpenSourceRadarTests(unittest.TestCase):
     def test_search_gap_ids_are_unique(self):
         gap_ids = [gap_id for _, _, gap_id in RADAR.SEARCHES]
         self.assertEqual(len(gap_ids), len(set(gap_ids)))
+
+    def test_partial_search_failure_is_reported_not_hidden(self):
+        repo = {
+            "full_name": "example/useful",
+            "html_url": "https://github.com/example/useful",
+            "description": "Useful project",
+            "language": "Python",
+            "stargazers_count": 500,
+            "forks_count": 10,
+            "pushed_at": "2026-12-20T00:00:00Z",
+            "license": {"spdx_id": "MIT"},
+            "topics": ["automation"],
+            "archived": False,
+            "disabled": False,
+            "fork": False
+        }
+        with mock.patch.object(RADAR, "SEARCHES", [
+            ("First", "query one", "first"),
+            ("Second", "query two", "second")
+        ]), mock.patch.object(RADAR, "request_json", side_effect=[
+            {"items": [repo]},
+            urllib.error.URLError("temporary API outage")
+        ]), mock.patch.object(RADAR.time, "sleep"):
+            projects, stats = RADAR.discover("test-token")
+        self.assertEqual(len(projects), 1)
+        self.assertEqual(stats["succeeded_searches"], 1)
+        self.assertEqual(stats["failed_searches"], 1)
+        self.assertEqual(stats["failures"][0]["gap_id"], "second")
+
+    def test_all_failed_searches_are_counted(self):
+        with mock.patch.object(RADAR, "SEARCHES", [
+            ("First", "query one", "first"),
+            ("Second", "query two", "second")
+        ]), mock.patch.object(RADAR, "request_json", side_effect=urllib.error.URLError("offline")), mock.patch.object(RADAR.time, "sleep"):
+            projects, stats = RADAR.discover("")
+        self.assertEqual(projects, [])
+        self.assertEqual(stats["succeeded_searches"], 0)
+        self.assertEqual(stats["failed_searches"], 2)
+        self.assertEqual(len(stats["failures"]), 2)
 
 
 if __name__ == "__main__":
