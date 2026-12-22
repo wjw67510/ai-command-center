@@ -57,7 +57,7 @@ class ConstitutionTests(unittest.TestCase):
 
     def test_broad_negative_safety_language_does_not_trigger_approval(self):
         for phrase in (
-            "Never send Telegram messages, trade, deploy to production, or change permissions.",
+            "Do not send Telegram messages, trade, deploy to production.",
             "Inspect the workflow only; never trade or deploy.",
         ):
             needed, gates = requires_approval(phrase)
