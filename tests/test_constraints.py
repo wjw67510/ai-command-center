@@ -55,6 +55,19 @@ class ConstitutionTests(unittest.TestCase):
             self.assertTrue(needed, phrase)
             self.assertIn(expected_gate, gates)
 
+    def test_broad_negative_safety_language_does_not_trigger_approval(self):
+        for phrase in (
+            "Do not send Telegram messages, trade, deploy to production.",
+            "Inspect the workflow only; never trade or deploy.",
+        ):
+            needed, gates = requires_approval(phrase)
+            self.assertFalse(needed, (phrase, gates))
+
+    def test_positive_action_after_negation_still_requires_approval(self):
+        needed, gates = requires_approval("Never trade; execute a trade now.")
+        self.assertTrue(needed)
+        self.assertIn("trading_or_wallet_signing", gates)
+
     def test_receipt_block_round_trip_and_tampering(self):
         block = constraints_block()
         self.assertEqual(block["hard_constraints"], list(HARD_CONSTRAINTS))
