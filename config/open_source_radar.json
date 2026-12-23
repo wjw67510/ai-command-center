@@ -21,8 +21,8 @@
   ],
   "default_policy": {
     "free_and_open_source_first": true,
-    "minimum_stars": 50,
-    "recent_push_days": 105,
+    "minimum_stars": 10,
+    "recent_push_days": 180,
     "exclude_archived": true,
     "exclude_disabled": true,
     "exclude_forks": true,
@@ -59,15 +59,27 @@
     "reusable_assets_and_productization_potential"
   ],
   "output": {
-    "format": ["markdown", "json"],
+    "format": [
+      "markdown",
+      "json"
+    ],
     "artifact_name": "daily-open-source-radar",
     "retention_days": 30,
     "status_values": [
-      "candidate", "registered_isolated", "commercial_analysis",
-      "security_review", "approved_for_trial", "trial_running",
-      "trial_passed", "integration_pr", "integrated", "rejected",
-      "blocked_paid_dependency", "blocked_authorization",
-      "blocked_license", "validation_failed"
+      "candidate",
+      "registered_isolated",
+      "commercial_analysis",
+      "security_review",
+      "approved_for_trial",
+      "trial_running",
+      "trial_passed",
+      "integration_pr",
+      "integrated",
+      "rejected",
+      "blocked_paid_dependency",
+      "blocked_authorization",
+      "blocked_license",
+      "validation_failed"
     ]
   }
 }

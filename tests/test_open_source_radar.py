@@ -73,6 +73,14 @@ class OpenSourceRadarTests(unittest.TestCase):
             "small-business-demand"
         }.issubset(gap_ids))
 
+    def test_policy_keeps_small_active_projects_discoverable(self):
+        self.assertEqual(RADAR.CONFIG["default_policy"]["minimum_stars"], 10)
+        self.assertEqual(RADAR.CONFIG["default_policy"]["recent_push_days"], 180)
+
+    def test_capability_search_queries_are_broad_enough_for_repository_search(self):
+        self.assertTrue(RADAR.SEARCHES)
+        self.assertTrue(all(1 <= len(query.split()) <= 4 for _, query, _ in RADAR.SEARCHES))
+
     def test_search_gap_ids_are_unique(self):
         gap_ids = [gap_id for _, _, gap_id in RADAR.SEARCHES]
         self.assertEqual(len(gap_ids), len(set(gap_ids)))
