@@ -2,19 +2,103 @@
   "schema_version": 1,
   "principle": "Search for projects that close a documented capability gap; discovery never authorizes installation or execution.",
   "gaps": [
-    {"id":"durable-runtime","category":"Persistent agent runtime and task queue","query":"durable agent runtime persistent task queue resumable workflows","priority":"high","why":"GitHub Actions runners are temporary; tasks need durable state, retries, and recovery."},
-    {"id":"planning-dag","category":"Task planning and dependency graphs","query":"open source agent planner task DAG dependency graph orchestration","priority":"high","why":"Current intake routes one task but does not plan dependencies or parallel work."},
-    {"id":"mcp-registry","category":"MCP tool registry and lifecycle","query":"open source MCP server registry tool discovery lifecycle management","priority":"high","why":"Departments need real tool adapters behind a governed registry."},
-    {"id":"agent-sandbox","category":"Agent execution sandbox and path controls","query":"open source coding agent sandbox filesystem write allowlist execution policy","priority":"high","why":"Prompt instructions and post-run checks are not a complete execution sandbox."},
-    {"id":"cross-repo-receipts","category":"Cross-repository task receipts","query":"GitHub Actions cross repository task correlation id machine readable receipt","priority":"high","why":"Cross-repository runs need durable correlation and verified result receipts."},
-    {"id":"browser-automation","category":"Browser automation worker","query":"open source Playwright browser automation MCP self hosted","priority":"medium","why":"Browser and account workflows currently have no connected execution adapter."},
-    {"id":"media-pipeline","category":"Media production pipeline","query":"open source automated video editing media production pipeline local","priority":"medium","why":"Image/video/audio generation and rendering are not connected."},
-    {"id":"content-workflows","category":"Content production workflow","query":"open source content workflow research fact checking drafting editorial automation","priority":"medium","why":"Content drafting exists only as a generic agent task; no editorial pipeline."},
-    {"id":"business-intelligence","category":"Business opportunity discovery","query":"open source self hosted B2B lead discovery business intelligence workflow","priority":"medium","why":"Commercial opportunity discovery is not yet a validated execution capability."},
-    {"id":"free-runtime","category":"Zero-cost local runtime options","query":"open source local LLM agent runtime Ollama SQLite job queue self hosted","priority":"high","why":"Any persistent runtime proposal must be tested against zero-budget constraints."},
-    {"id":"china-social-publishing","category":"China social platform publishing adapters","query":"open source WeChat Official Account Toutiao Douyin publishing API adapter scheduler","priority":"high","why":"No verified official publishing adapter exists for these platforms; authorization must follow documented platform controls."},
-    {"id":"local-video-rendering","category":"Free local video rendering and editing","query":"open source local video editing rendering subtitles FFmpeg automated vertical video pipeline","priority":"high","why":"The video factory is paused until a reproducible real MP4 pipeline passes quality checks without paid APIs."},
-    {"id":"free-local-tts","category":"Free local text to speech","query":"open source offline Chinese text to speech voice synthesis local CPU","priority":"medium","why":"A repeatable Chinese narration path is required before complete video drafts can be produced."},
-    {"id":"small-business-demand","category":"Small-business demand and service opportunity research","query":"open source small business customer research local service lead generation CRM self hosted","priority":"medium","why":"Commercial ideas must be tied to identifiable buyers and demand evidence, not GitHub popularity alone."}
+    {
+      "id": "durable-runtime",
+      "category": "Persistent agent runtime and task queue",
+      "query": "agent runtime",
+      "priority": "high",
+      "why": "GitHub Actions runners are temporary; tasks need durable state, retries, and recovery."
+    },
+    {
+      "id": "planning-dag",
+      "category": "Task planning and dependency graphs",
+      "query": "agent planner orchestration",
+      "priority": "high",
+      "why": "Current intake routes one task but does not plan dependencies or parallel work."
+    },
+    {
+      "id": "mcp-registry",
+      "category": "MCP tool registry and lifecycle",
+      "query": "MCP server",
+      "priority": "high",
+      "why": "Departments need real tool adapters behind a governed registry."
+    },
+    {
+      "id": "agent-sandbox",
+      "category": "Agent execution sandbox and path controls",
+      "query": "coding agent sandbox",
+      "priority": "high",
+      "why": "Prompt instructions and post-run checks are not a complete execution sandbox."
+    },
+    {
+      "id": "cross-repo-receipts",
+      "category": "Cross-repository task receipts",
+      "query": "GitHub Actions cross repository",
+      "priority": "high",
+      "why": "Cross-repository runs need durable correlation and verified result receipts."
+    },
+    {
+      "id": "browser-automation",
+      "category": "Browser automation worker",
+      "query": "Playwright browser automation",
+      "priority": "medium",
+      "why": "Browser and account workflows currently have no connected execution adapter."
+    },
+    {
+      "id": "media-pipeline",
+      "category": "Media production pipeline",
+      "query": "FFmpeg video pipeline",
+      "priority": "medium",
+      "why": "Image/video/audio generation and rendering are not connected."
+    },
+    {
+      "id": "content-workflows",
+      "category": "Content production workflow",
+      "query": "content workflow automation",
+      "priority": "medium",
+      "why": "Content drafting exists only as a generic agent task; no editorial pipeline."
+    },
+    {
+      "id": "business-intelligence",
+      "category": "Business opportunity discovery",
+      "query": "B2B lead generation CRM",
+      "priority": "medium",
+      "why": "Commercial opportunity discovery is not yet a validated execution capability."
+    },
+    {
+      "id": "free-runtime",
+      "category": "Zero-cost local runtime options",
+      "query": "Ollama local agent",
+      "priority": "high",
+      "why": "Any persistent runtime proposal must be tested against zero-budget constraints."
+    },
+    {
+      "id": "china-social-publishing",
+      "category": "China social platform publishing adapters",
+      "query": "WeChat publishing API",
+      "priority": "high",
+      "why": "No verified official publishing adapter exists for these platforms; authorization must follow documented platform controls."
+    },
+    {
+      "id": "local-video-rendering",
+      "category": "Free local video rendering and editing",
+      "query": "FFmpeg subtitles video",
+      "priority": "high",
+      "why": "The video factory is paused until a reproducible real MP4 pipeline passes quality checks without paid APIs."
+    },
+    {
+      "id": "free-local-tts",
+      "category": "Free local text to speech",
+      "query": "Chinese text to speech",
+      "priority": "medium",
+      "why": "A repeatable Chinese narration path is required before complete video drafts can be produced."
+    },
+    {
+      "id": "small-business-demand",
+      "category": "Small-business demand and service opportunity research",
+      "query": "small business CRM",
+      "priority": "medium",
+      "why": "Commercial ideas must be tied to identifiable buyers and demand evidence, not GitHub popularity alone."
+    }
   ]
 }
