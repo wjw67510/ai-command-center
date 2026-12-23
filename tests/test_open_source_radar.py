@@ -125,5 +125,64 @@ class OpenSourceRadarTests(unittest.TestCase):
         self.assertEqual(len(stats["failures"]), 2)
 
 
+REGISTRY_SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "register_open_source_candidates.py"
+REGISTRY_SPEC = importlib.util.spec_from_file_location("register_open_source_candidates", REGISTRY_SCRIPT)
+REGISTRY = importlib.util.module_from_spec(REGISTRY_SPEC)
+REGISTRY_SPEC.loader.exec_module(REGISTRY)
+
+
+class CandidateRegistryTests(unittest.TestCase):
+    def test_registry_deduplicates_candidates_and_preserves_review_decisions(self):
+        existing = {
+            "candidates": [{
+                "name": "example/tool",
+                "first_seen": "2026-12-01",
+                "last_seen": "2026-12-10",
+                "review_status": "approved_for_trial",
+                "integration_status": "not_integrated",
+                "execution_status": "not_run"
+            }]
+        }
+        discovery = {"projects": [{
+            "name": "example/tool",
+            "url": "https://github.com/example/tool",
+            "stars": 120,
+            "forks": 4,
+            "license": "MIT",
+            "score": 72.5,
+            "categories": ["Agents"],
+            "capability_gaps": ["planning-dag"]
+        }]}
+        result = REGISTRY.merge_candidates(discovery, existing, today="2026-12-23")
+        self.assertEqual(result["candidate_count"], 1)
+        item = result["candidates"][0]
+        self.assertEqual(item["first_seen"], "2026-12-01")
+        self.assertEqual(item["last_seen"], "2026-12-23")
+        self.assertEqual(item["review_status"], "approved_for_trial")
+        self.assertEqual(item["execution_status"], "not_run")
+        self.assertEqual(item["license_status"], "identified")
+
+    def test_unknown_license_is_recorded_as_unknown_not_approved(self):
+        discovery = {"projects": [{
+            "name": "example/unknown",
+            "license": "UNCONFIRMED",
+            "categories": [],
+            "capability_gaps": []
+        }]}
+        result = REGISTRY.merge_candidates(discovery, today="2026-12-23")
+        item = result["candidates"][0]
+        self.assertEqual(item["license_status"], "unknown")
+        self.assertEqual(item["integration_status"], "not_integrated")
+        self.assertEqual(item["execution_status"], "not_run")
+
+    def test_registry_is_bounded(self):
+        discovery = {"projects": [
+            {"name": f"example/tool-{i}", "stars": i, "score": i}
+            for i in range(510)
+        ]}
+        result = REGISTRY.merge_candidates(discovery, today="2026-12-23")
+        self.assertEqual(result["candidate_count"], 500)
+
+
 if __name__ == "__main__":
     unittest.main()
