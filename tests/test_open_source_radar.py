@@ -124,6 +124,29 @@ class OpenSourceRadarTests(unittest.TestCase):
         self.assertEqual(stats["failed_searches"], 2)
         self.assertEqual(len(stats["failures"]), 2)
 
+    def test_request_json_retries_rate_limit_then_succeeds(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"items": []}'
+        rate_limit = urllib.error.HTTPError(
+            "https://api.github.com/search/repositories", 429, "rate limited",
+            {"Retry-After": "1"}, None
+        )
+        with mock.patch.object(RADAR.urllib.request, "urlopen", side_effect=[rate_limit, response]), mock.patch.object(RADAR.time, "sleep") as sleep:
+            payload = RADAR.request_json("https://api.github.com/search/repositories", "", max_attempts=2)
+        self.assertEqual(payload, {"items": []})
+        self.assertEqual(sleep.call_count, 1)
+        sleep.assert_called_with(1)
+
+    def test_request_json_does_not_retry_client_errors(self):
+        bad_request = urllib.error.HTTPError(
+            "https://api.github.com/search/repositories", 400, "bad request", {}, None
+        )
+        with mock.patch.object(RADAR.urllib.request, "urlopen", side_effect=bad_request) as urlopen, mock.patch.object(RADAR.time, "sleep") as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                RADAR.request_json("https://api.github.com/search/repositories", "", max_attempts=4)
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
+
 
 REGISTRY_SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "register_open_source_candidates.py"
 REGISTRY_SPEC = importlib.util.spec_from_file_location("register_open_source_candidates", REGISTRY_SCRIPT)
