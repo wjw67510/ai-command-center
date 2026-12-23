@@ -41,6 +41,41 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/open_source_radar.py
+      - name: Register discoveries in the persistent isolated candidate registry
+        if: always() && hashFiles('open-source-radar-report/candidates.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="automation/open-source-candidate-registry"
+          existing_pr="$(gh pr list --state open --head "$branch" --json number --jq '.[0].number // empty')"
+          gh auth setup-git
+          if [ -n "$existing_pr" ]; then
+            git fetch origin "$branch"
+            git checkout -B "$branch" FETCH_HEAD
+          else
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              git push origin --delete "$branch"
+            fi
+            git checkout -B "$branch" origin/main
+          fi
+          python scripts/register_open_source_candidates.py
+          git add config/isolated_open_source_candidates.json
+          if git diff --cached --quiet; then
+            echo "No candidate registry changes; no PR update needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh isolated open-source candidate registry"
+          git push --set-upstream origin "$branch"
+          if [ -z "$existing_pr" ]; then
+            gh pr create --base main --head "$branch" \
+              --title "chore: register daily open-source candidates" \
+              --body "Automated metadata-only candidate registry update from the daily open-source radar. No candidate code, dependencies, or executable assets are copied, installed, or run. Every entry remains isolated and unapproved until license, security, free-runtime, compatibility, and trial review is complete."
+          else
+            echo "Updated existing candidate registry PR #$existing_pr." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Assess commercial opportunity hypotheses (no paid APIs)
         if: always()
         run: python scripts/commercial_opportunity_assessor.py
