@@ -29,7 +29,8 @@ SEARCHES = [
 ]
 
 
-def request_json(url: str, token: str) -> dict:
+def request_json(url: str, token: str, max_attempts: int = 4) -> dict:
+    """Fetch GitHub JSON with bounded retries for rate limits and transient failures."""
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -38,8 +39,33 @@ def request_json(url: str, token: str) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as response:
-        return json.loads(response.read().decode("utf-8"))
+    for attempt in range(max_attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=25) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            retryable = exc.code == 429 or exc.code == 403 or 500 <= exc.code < 600
+            if not retryable or attempt == max_attempts - 1:
+                raise
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            reset_at = exc.headers.get("X-RateLimit-Reset") if exc.headers else None
+            delay = min(60, 2 ** attempt)
+            if retry_after:
+                try:
+                    delay = min(60, max(1, int(retry_after)))
+                except ValueError:
+                    pass
+            elif exc.code == 403 and reset_at:
+                try:
+                    delay = min(60, max(1, int(reset_at) - int(time.time())))
+                except ValueError:
+                    pass
+            time.sleep(delay)
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == max_attempts - 1:
+                raise
+            time.sleep(min(30, 2 ** attempt))
+    raise RuntimeError("GitHub API retry loop exhausted")
 
 
 def score(repo: dict, today: dt.date) -> tuple[float, list[str]]:
