@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 3,
+  "candidate_count": 7,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
@@ -105,6 +105,147 @@
         "Need verify simplified-Chinese narration quality, runtime memory and output stability."
       ],
       "next_trial": "Only trial commercial narration with an authorized voice vector; never use bundled research-only speaker vectors in monetized content."
+    },
+    {
+      "name": "agentscope-ai/AgentTeams",
+      "url": "https://github.com/agentscope-ai/AgentTeams",
+      "description": "Collaborative multi-agent runtime with Manager/Workers, auditable rooms, human intervention, and multiple agent runtimes.",
+      "language": "Go",
+      "stars": 6403,
+      "forks": 792,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-23T00:13:26Z",
+      "score": 0,
+      "categories": [
+        "Multi-agent orchestration",
+        "Human-in-the-loop runtime"
+      ],
+      "capability_gaps": [
+        "durable-runtime",
+        "planning-dag",
+        "cross-repo-receipts"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "GitHub repository metadata and README/LICENSE readback",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "open-source self-hosted; model/runtime costs depend on selected worker providers",
+      "fit_assessment": "Strong fit for auditable manager-worker orchestration and human-visible multi-agent collaboration. Could complement rather than replace current task router.",
+      "blockers": [
+        "Need inspect container orchestration, authentication, network exposure, and resource requirements.",
+        "Need determine whether it can run with local Ollama/Qwen without paid providers.",
+        "Go runtime and multi-container deployment may be too heavy for current free GitHub Actions runners."
+      ],
+      "next_trial": "Static source and container security review; then run a minimal local-model-free protocol smoke test in an isolated, resource-limited runner."
+    },
+    {
+      "name": "MervinPraison/PraisonAI",
+      "url": "https://github.com/MervinPraison/PraisonAI",
+      "description": "Python agent teams, workflows, tools, MCP and bot integrations; README states agents can run locally and fully offline.",
+      "language": "Python",
+      "stars": 10614,
+      "forks": 1752,
+      "license": "MIT",
+      "pushed_at": "2026-12-23T01:19:08Z",
+      "score": 0,
+      "categories": [
+        "AI agents",
+        "Multi-agent orchestration",
+        "MCP tools",
+        "Local runtime"
+      ],
+      "capability_gaps": [
+        "planning-dag",
+        "mcp-registry",
+        "free-runtime"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "GitHub repository metadata and README/LICENSE readback",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "local/offline supported; optional hosted model APIs and integrations may incur cost",
+      "fit_assessment": "High-priority Python candidate because it combines agents, workflows, MCP and local/offline execution. Potentially reusable in the command center and Telegram reporting path.",
+      "blockers": [
+        "README lists several separately installable packages; dependency footprint and transitive licenses need review.",
+        "Telegram/Discord/WhatsApp integrations require user-owned bot credentials and external platform authorization.",
+        "Need verify local Qwen2.5-Coder/Qwen2.5 endpoint compatibility and no paid API default."
+      ],
+      "next_trial": "Inspect pyproject/lockfiles and tool permissions; install only pinned reviewed dependencies in a no-secrets venv; run a local fake-tool workflow test."
+    },
+    {
+      "name": "google/adk-python",
+      "url": "https://github.com/google/adk-python",
+      "description": "Python Agent Development Kit with graph workflows, routing, fan-out/fan-in, retries, state, human-in-the-loop and model-agnostic support.",
+      "language": "Python",
+      "stars": 22797,
+      "forks": 4604,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-23T00:51:23Z",
+      "score": 0,
+      "categories": [
+        "AI agents",
+        "Workflow orchestration"
+      ],
+      "capability_gaps": [
+        "planning-dag",
+        "durable-runtime",
+        "free-runtime"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "GitHub repository metadata and README/LICENSE readback",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "framework is open source; Gemini/hosted integrations may incur cost; README says model-agnostic",
+      "fit_assessment": "Mature workflow graph and delegation concepts may help strengthen the command center planner and deterministic routing.",
+      "blockers": [
+        "Optimized for Gemini despite model-agnostic claim; must verify local Ollama/Qwen path.",
+        "Large framework overlap with existing routing and task receipt mechanisms; avoid duplicating architecture.",
+        "Dependency footprint and security posture not yet reviewed."
+      ],
+      "next_trial": "Compare API and dependency footprint against existing executor; test a single local-model or fake-model graph with approval interrupt."
+    },
+    {
+      "name": "microsoft/playwright-mcp",
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "description": "MCP server for browser automation through Playwright accessibility snapshots and structured browser actions.",
+      "language": "TypeScript",
+      "stars": 41345,
+      "forks": 3657,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-21T23:24:25Z",
+      "score": 0,
+      "categories": [
+        "Browser automation",
+        "MCP tools"
+      ],
+      "capability_gaps": [
+        "browser-automation",
+        "mcp-registry"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "GitHub repository metadata and README/LICENSE readback",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "open-source local runtime; requires Node.js 20+ and browser binaries; no paid API inherently required",
+      "fit_assessment": "Strong fit for browser-based research, QA, and controlled web workflows; can complement REA Lab and the command center.",
+      "blockers": [
+        "Browser sessions can access sensitive accounts; must run without user cookies/secrets and with domain allowlists.",
+        "Need inspect default tool permissions, downloads, file access and browser launch flags.",
+        "Requires Node.js 20+ and browser installation; Actions runner resource usage to measure."
+      ],
+      "next_trial": "Static source and permission review; run a local static test page in an isolated browser with no credentials and network allowlist."
     }
   ]
 }
