@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
+  "candidate_count": 3,
+  "candidates": [
+    {
+      "name": "HKUDS/DeepCode",
+      "url": "https://github.com/HKUDS/DeepCode",
+      "description": "Open-source coding agent that edits code, runs tests, and resumes interrupted tasks; supports local models and custom endpoints.",
+      "language": "Python",
+      "stars": 16947,
+      "forks": 2213,
+      "license": "MIT",
+      "pushed_at": "2026-12-21T10:19:20Z",
+      "score": 0,
+      "categories": [
+        "AI coding agents",
+        "Multi-agent orchestration"
+      ],
+      "capability_gaps": [
+        "agent-sandbox",
+        "planning-dag",
+        "free-runtime"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "Manual metadata and README review from GitHub public repository",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "local_model_supported_but_not_yet_trialed",
+      "fit_assessment": "High-priority candidate to compare against the current Aider/Ollama coding path. Python 3.12+ and local-model support fit the free-first direction.",
+      "blockers": [
+        "Need verify the local Qwen2.5-Coder 3B endpoint works with the command center task protocol.",
+        "Need inspect dependency tree, tool permissions, sandbox controls, and resumable-task behavior before running."
+      ],
+      "next_trial": "Static dependency and permission review, then isolated no-secrets smoke test against a local model."
+    },
+    {
+      "name": "zinja-coder/apktool-mcp-server",
+      "url": "https://github.com/zinja-coder/apktool-mcp-server",
+      "description": "MCP server wrapping Apktool for APK decoding, manifest/resource/smali inspection and modification.",
+      "language": "Python",
+      "stars": 725,
+      "forks": 79,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-07-02T14:20:56Z",
+      "score": 0,
+      "categories": [
+        "Android APK reverse engineering",
+        "MCP tools"
+      ],
+      "capability_gaps": [
+        "mcp-registry",
+        "agent-sandbox"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "Manual metadata and README review from GitHub public repository",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "maintenance_status": "stale_near_180_day_window",
+      "free_runtime_status": "local_ollama_possible_but_requires_companion_client",
+      "fit_assessment": "Potential REA Lab adapter for APK static analysis. README documents local Ollama use through a companion MCP client.",
+      "blockers": [
+        "README explicitly describes the project as early-stage and expects bugs/crashes.",
+        "Last push is 2026-07-02, close to the current 180-day activity window.",
+        "Requires Java/Apktool plus Python/uv/FastMCP; REA runner compatibility is unverified."
+      ],
+      "next_trial": "Recheck upstream activity, inspect source and tool path validation, then test decode/manifest extraction on a harmless sample APK in a no-secrets runner."
+    },
+    {
+      "name": "OpenFormosa/BlueMagpie-TTS",
+      "url": "https://github.com/OpenFormosa/BlueMagpie-TTS",
+      "description": "Chinese-English code-switching TTS model with Taiwanese Mandarin pronunciation; supports CPU, CUDA and Apple Silicon.",
+      "language": "Python",
+      "stars": 165,
+      "forks": 15,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-07T16:14:58Z",
+      "score": 0,
+      "categories": [
+        "Local Chinese TTS",
+        "Video production"
+      ],
+      "capability_gaps": [
+        "free-local-tts",
+        "media-pipeline"
+      ],
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "source": "Manual metadata and README/license-section review from GitHub public repository",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified_with_asset_restrictions",
+      "free_runtime_status": "local_inference_no_paid_api_but_large_model_download",
+      "fit_assessment": "Potential offline TTS trial for the video factory. Model download is about 8 GB; CPU inference is supported but slower. Taiwanese Mandarin accent may not fit every content target.",
+      "blockers": [
+        "Bundled speaker-centroid files are research-only and explicitly not for commercial use.",
+        "Commercial use must use the user's own voice or a speaker vector derived from a voice with documented consent.",
+        "Need verify simplified-Chinese narration quality, runtime memory and output stability."
+      ],
+      "next_trial": "Only trial commercial narration with an authorized voice vector; never use bundled research-only speaker vectors in monetized content."
+    }
+  ]
+}
