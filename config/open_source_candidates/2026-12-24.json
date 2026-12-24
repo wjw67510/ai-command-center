@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-24",
+  "discovery": {
+    "source_queries": 10,
+    "source_families": [
+      "GitHub Search API topic queries",
+      "GitHub Trending snapshots",
+      "MCP trending index",
+      "weekly trending digest"
+    ],
+    "individually_inspected_unique_candidates": 6,
+    "total_result_count": "not available from connector response; not represented as zero"
+  },
+  "policy": {
+    "metadata_only": true,
+    "no_clone_or_execute": true,
+    "no_dependency_install": true,
+    "no_production_integration": true,
+    "isolated_trial_required": true
+  },
+  "candidates": [
+    {
+      "repository": "https://github.com/NousResearch/hermes-agent",
+      "license": "MIT",
+      "latest_commit_sha": "7cc97ea7350a834371e3744e0aa15c27bcc770bc",
+      "purpose": "Agent orchestration, skills, memory, subagents and scheduled tasks.",
+      "free_dependency_assessment": "Source free; model providers may cost or require local hardware.",
+      "manifest_evidence": "pyproject.toml exact-pins many direct dependencies; broad tool surface.",
+      "security_and_next_gate": "Review lockfile, releases, advisories, CI and permissions; do not run remote installer.",
+      "status": "candidate"
+    },
+    {
+      "repository": "https://github.com/Panniantong/Agent-Reach",
+      "license": "MIT",
+      "latest_commit_sha": "1571cbd75eab08709e5ae3781d9e14a2b0ffd893",
+      "purpose": "Read-only research ingestion for Chinese/global social and video sources.",
+      "free_dependency_assessment": "README advertises free local install; optional cloud service and some source integrations may require credentials/network.",
+      "manifest_evidence": "README states Python 3.10+ and directs users to canonical GitHub release ZIP; complete lock not yet reviewed.",
+      "security_and_next_gate": "README warns against lookalike domains and unrelated PyPI package; inspect adapters and platform terms.",
+      "status": "candidate"
+    },
+    {
+      "repository": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "latest_commit_sha": "8fd5917f4f3712fd6d1ff44cf89decf8426f0974",
+      "purpose": "HTML-driven video composition and MP4 rendering.",
+      "free_dependency_assessment": "Open source renderer; hosted/model features may incur costs; local resource needs unverified.",
+      "manifest_evidence": "package.json exists; lockfile and exact renderer requirements not yet inspected.",
+      "security_and_next_gate": "Evaluate no-network deterministic render fixture and dependency advisories.",
+      "status": "candidate"
+    },
+    {
+      "repository": "https://github.com/jub0t/Concat",
+      "license": "AGPL-3.0",
+      "latest_commit_sha": "3188d86cea61b551e4a6043eef225fefa99876a9",
+      "purpose": "Desktop/mobile editor with captions, voice isolation and MCP.",
+      "free_dependency_assessment": "Open source; local build resources/platform deps likely required.",
+      "manifest_evidence": "Rust project; Cargo manifest exists, lock/build matrix not fully reviewed.",
+      "security_and_next_gate": "AGPL obligations require compatibility review before copying/modifying code.",
+      "status": "blocked_license_review"
+    },
+    {
+      "repository": "https://github.com/lcy362/agnes-video-generator",
+      "license": "MIT",
+      "latest_commit_sha": "486ab9f96f2d228d8865a0edfd0f399f071b51b4",
+      "purpose": "Self-hosted short-video generation, TTS, subtitles and FFmpeg/MoviePy rendering.",
+      "free_dependency_assessment": "Requirements include Edge TTS network service and optional hosted/model paths; not fully offline.",
+      "manifest_evidence": "requirements.txt uses broad ranges, not immutable full lock.",
+      "security_and_next_gate": "Inspect Docker/npm metadata, releases, CI/advisories; test only in isolated environment.",
+      "status": "candidate"
+    },
+    {
+      "repository": "https://github.com/NVIDIA/NOCA",
+      "license": "Apache-2.0",
+      "latest_commit_sha": "0807956d52a0da2664259973ceb5d1e9122dd00f",
+      "purpose": "Isolated desktop/browser/terminal computer-use agent; possible REA architecture reference.",
+      "free_dependency_assessment": "Requires OpenShell sandbox/VM and model endpoint; likely non-zero infra or hardware cost.",
+      "manifest_evidence": "README describes Go CLI, Python agent and VM services; no root pyproject found.",
+      "security_and_next_gate": "High infrastructure and network-control burden; not immediate zero-budget integration.",
+      "status": "blocked_runtime_cost_review"
+    }
+  ]
+}
