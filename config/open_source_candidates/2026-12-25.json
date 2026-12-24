@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-25",
+  "discovery": {
+    "queries_executed": 13,
+    "source_families": [
+      "GitHub Trending weekly/daily snapshots",
+      "GitHub Topics",
+      "GitHub Releases",
+      "GitHub repository pages and upstream source files"
+    ],
+    "unique_candidates_inspected": 2,
+    "total_search_result_count": "Not exposed consistently by search results; no fabricated total",
+    "duplicate_policy": "Deduplicated against the 2026-12-24 registry; previously registered HyperFrames and REA were not counted again."
+  },
+  "policy": {
+    "metadata_only": true,
+    "no_unreviewed_code_execution": true,
+    "no_production_permissions": true,
+    "isolated_trial_required": true,
+    "free_first": true
+  },
+  "candidates": [
+    {
+      "repository": "https://github.com/doorlessai/explainer-video",
+      "license": "MIT",
+      "latest_commit_date": "2026-12-24 (GitHub repository page reports updated Dec 24; exact commit timestamp not independently retrieved)",
+      "inspected_commit_sha": null,
+      "purpose": "Local deterministic 1080p explainer and motion-graphics MP4 generation using Three.js, WebGL and Canvas; relevant to free video production.",
+      "free_dependencies": [
+        "Node.js >=20 (lockfile engine for playwright-core)",
+        "playwright-core 1.65.2",
+        "three 0.170.0",
+        "local browser runtime; browser binary provisioning and FFmpeg availability require verification"
+      ],
+      "cost_and_hardware": "No AI generation API required by project description; local browser/GPU/CPU time required. Do not assume all 132 templates render identically on CPU-only runners.",
+      "evidence": {
+        "readme": "https://github.com/doorlessai/explainer-video/blob/main/README.md",
+        "license": "https://github.com/doorlessai/explainer-video/blob/main/LICENSE",
+        "package": "https://github.com/doorlessai/explainer-video/blob/main/package.json",
+        "lockfile": "https://github.com/doorlessai/explainer-video/blob/main/package-lock.json",
+        "readme_blob_sha": "9cd28f03a7941c4228e3af7733a9d65cb8883dc2",
+        "license_blob_sha": "9f31015804175604dcb05ac00c39d6dc7d450854",
+        "package_blob_sha": "20affc2a61cd0b9cd6d4a978f16d396ce2a83fa1",
+        "lockfile_blob_sha": "499e855dcc3e0a9f56e293f5b01f202ecfcd7610",
+        "trending": "https://github.com/doorlessai/explainer-video (GitHub Topics reports updated Dec 24, 2026)"
+      },
+      "manifest_assessment": "package.json uses playwright-core ^1.50.0 and three ^0.170.0; lockfile pins playwright-core 1.65.2 and three 0.170.0 with integrity hashes. The root lockfile reports version 1.0.0 while package.json reports 4.0.0, a version metadata mismatch requiring review.",
+      "security_review": "No third-party code executed. Need review workflows, npm scripts, browser download path, GitHub advisories, release integrity and issue/CI activity before trial.",
+      "status": "candidate_preliminary_pass",
+      "trial_status": "not_run",
+      "integration_status": "not_integrated",
+      "next_gate": "Create a network-disabled test harness using a reviewed dependency cache; run readcheck and a tiny deterministic sample render under CPU/memory/time limits; verify MP4 with ffprobe and collect SBOM/logs."
+    },
+    {
+      "repository": "https://github.com/walidboulanouar/freefall",
+      "license": "MIT",
+      "latest_commit_date": "Exact latest commit date not independently retrieved; latest inspected release v0.3.1 was published 2026-12-23.",
+      "inspected_commit_sha": null,
+      "purpose": "Voice/screen computer-use agent that can support future phone-first and desktop automation architecture research.",
+      "free_dependencies": [
+        "Python >=3.11",
+        "MCP SDK 1.30.0 and exact-pinned Python runtime dependencies",
+        "optional local speech stack (ONNX Runtime and model download ~121 MB per README)",
+        "local Ollama possible; hosted model providers may cost"
+      ],
+      "cost_and_hardware": "Local model inference needs compatible hardware; macOS requires Apple Silicon/macOS 14+. Windows and Linux remain preview. Screen/audio/accessibility permissions are required for real computer use.",
+      "evidence": {
+        "readme": "https://github.com/walidboulanouar/freefall/blob/main/README.md",
+        "license": "https://github.com/walidboulanouar/freefall/blob/main/LICENSE",
+        "pyproject": "https://github.com/walidboulanouar/freefall/blob/main/pyproject.toml",
+        "release": "https://github.com/walidboulanouar/freefall/releases/tag/v0.3.1",
+        "ci": "https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"
+      },
+      "manifest_assessment": "pyproject.toml has exact dependency pins; README specifies local Demo mode with no key/network, and local Ollama. Optional speech model downloads and platform-specific native dependencies are material resource costs.",
+      "security_review": "High-impact screen observation and input injection surface. Must review permission model, safety gates, signed release hashes, SBOM and latest security/CI/issue state. No install script or GUI automation was run.",
+      "status": "candidate_preliminary_pass_with_high_impact_review",
+      "trial_status": "blocked_until_static_security_review_and_safe_fake_input_harness",
+      "integration_status": "not_integrated",
+      "next_gate": "Only consider an offline fake-screen/fake-input protocol test with no desktop permissions, no secrets, and no live input. Never enable real Drive mode in CI."
+    }
+  ]
+}
