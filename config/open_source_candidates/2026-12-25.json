@@ -2,14 +2,15 @@
   "schema_version": 1,
   "generated_at": "2026-12-25",
   "discovery": {
-    "queries_executed": 13,
+    "queries_executed": 14,
     "source_families": [
       "GitHub Trending weekly/daily snapshots",
       "GitHub Topics",
       "GitHub Releases",
-      "GitHub repository pages and upstream source files"
+      "GitHub repository pages and upstream source files",
+      "GitHub Android trending and upstream release/README/license/security documentation"
     ],
-    "unique_candidates_inspected": 2,
+    "unique_candidates_inspected": 3,
     "total_search_result_count": "Not exposed consistently by search results; no fabricated total",
     "duplicate_policy": "Deduplicated against the 2026-12-24 registry; previously registered HyperFrames and REA were not counted again."
   },
@@ -78,6 +79,35 @@
       "trial_status": "blocked_until_static_security_review_and_safe_fake_input_harness",
       "integration_status": "not_integrated",
       "next_gate": "Only consider an offline fake-screen/fake-input protocol test with no desktop permissions, no secrets, and no live input. Never enable real Drive mode in CI."
+    },
+    {
+      "repository": "https://github.com/wangzan101/Mika",
+      "license": "Apache-2.0",
+      "latest_commit_date": "2026-12-24",
+      "inspected_commit_sha": "35e2c485a9fa56d48c6aa841818905e9aa8857c1",
+      "purpose": "Phone-first on-device Android agent for natural-language app/web operation, browser, files, local sandbox, schedules and MCP integrations; potential mobile execution surface for the command center.",
+      "free_dependencies": [
+        "Android 10+ for chat/web/files",
+        "Android 12+ for phone-app control; Android 14+ recommended",
+        "Wireless debugging pairing once for phone control",
+        "Model provider supporting tool calls; custom endpoint can target a self-hosted model"
+      ],
+      "cost_and_hardware": "Mika app is free and has no Mika server; model inference is not necessarily free. Hosted providers charge according to their plans. A custom local model endpoint can avoid per-call API charges if a reachable model host already exists. Latest v0.1.73 APK is large: arm64 165,990,707 bytes and universal 178,590,526 bytes. Linux sandbox support is arm64 only.",
+      "evidence": {
+        "readme": "https://github.com/wangzan101/Mika/blob/main/README.md",
+        "license": "https://github.com/wangzan101/Mika/blob/main/LICENSE",
+        "disclaimer": "https://github.com/wangzan101/Mika/blob/main/docs/disclaimer.en.md",
+        "release": "https://github.com/wangzan101/Mika/releases/tag/v0.1.73",
+        "ci": "https://github.com/wangzan101/Mika/actions/runs/51684139907",
+        "arm64_apk_sha256": "44639b69ce6d5435bd1390b821a6eb6668b3665b4cc328a444ca03e6e6a79a9f",
+        "universal_apk_sha256": "c0455385d32d6f3d23bb54c4974b4541b51084b138e70aa07e54ebc4f3494809"
+      },
+      "manifest_assessment": "Latest release v0.1.73 published 2026-12-24; upstream CI run 51684139907 succeeded. README advertises Chinese UI, MCP integrations, Android app control, web/file workflows, and on-device storage. Phone control needs Android 12+ and one-time wireless debugging pairing; Android 14+ recommended. Beta has mainly been tested on one Android 14 phone.",
+      "security_review": "No Mika code or APK installed or executed. App has broad accessibility/phone-data capabilities. Screen contents and prompts go to the model provider selected by the user; secrets are encrypted with Android Keystore. Upstream warns automated third-party app operation can violate terms or trigger account restrictions. Third-party APK components retain separate licenses, including PRoot GPL-2.0-or-later and talloc LGPL-3.0-or-later.",
+      "status": "high_value_candidate_pending_isolated_device_trial",
+      "trial_status": "not_run_no_device_or_permission_grant",
+      "integration_status": "not_integrated",
+      "next_gate": "Review phone-control setup and tool permission boundaries; perform user-supervised read-only smoke test on a spare/non-sensitive Android profile, with Ask mode enabled, no posting/purchases/messages/calls, and a local/custom model endpoint if available. Only then assess MCP bridge to HQ."
     }
   ]
 }
