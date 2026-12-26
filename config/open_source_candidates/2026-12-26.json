@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-26",
+  "discovery": {
+    "searches_executed": 13,
+    "sources": [
+      "GitHub Trending daily/weekly archives",
+      "GitHub Topics",
+      "GitHub Releases",
+      "GitHub Search API query families: AI agent, video FFmpeg, Android REA, Solana monitoring, local TTS, orchestration, Chinese CRM"
+    ],
+    "search_result_total": "Not consistently exposed by connector; not fabricated",
+    "unique_candidates_inspected": 4,
+    "deduplication": "Checked against existing isolated_open_source_candidates.json and dated candidate records; previously registered Mika, Freefall and Explainer Video excluded.",
+    "zero_result_retry": "Three query families returned zero; retried broader GitHub Trending/Topics and source-specific web searches. This produced ffmpeg-skill, Solana Microscope, OpenMontage and open-reverselab for review."
+  },
+  "policy": {
+    "metadata_only": true,
+    "no_unreviewed_code_execution": true,
+    "no_production_permissions": true,
+    "isolated_trial_required": true,
+    "free_first": true
+  },
+  "candidates": [
+    {
+      "repository": "https://github.com/kajisho5/ffmpeg-skill",
+      "license": "MIT",
+      "latest_commit_date": "2026-12-25 (verified latest release v5.1.0; release commit c58c2ef)",
+      "inspected_revision": "v5.1.0 / c58c2ef",
+      "purpose": "Local FFmpeg editing skill and MCP-compatible contract tools for cuts, joins, captions, audio cleanup, overlays and delivery checks; directly fits video factory.",
+      "free_dependencies": [
+        "FFmpeg",
+        "Node.js >=16",
+        "Python 3 for tests",
+        "optional Whisper small model download ~250 MB for transcription"
+      ],
+      "cost_and_hardware": "No API key, account or upload required for core editing. CPU time and local storage required; transcription model adds ~250 MB download.",
+      "evidence": {
+        "readme": "https://github.com/kajisho5/ffmpeg-skill/blob/main/README.md",
+        "license": "https://github.com/kajisho5/ffmpeg-skill/blob/main/LICENSE",
+        "package": "https://github.com/kajisho5/ffmpeg-skill/blob/main/package.json",
+        "release": "https://github.com/kajisho5/ffmpeg-skill/releases/tag/v5.1.0",
+        "issue_activity": "https://github.com/kajisho5/ffmpeg-skill/issues"
+      },
+      "manifest_assessment": "package.json declares MIT, Node >=16, no runtime npm dependencies and Python-based tests. README says FFmpeg-only core; optional Whisper model download for transcription. Latest release v5.1.0 published 2026-12-25.",
+      "security_review": "No source was installed or executed. Need inspect setup script, generated MCP tool schemas, shell invocation validation, path handling and CI workflow before sandbox test. Release signature verified according to release page.",
+      "status": "preliminary_pass_for_static_review",
+      "trial_status": "not_run",
+      "integration_status": "not_integrated",
+      "next_gate": "Read source scripts and CI; then run a minimal synthetic testsrc render in network-disabled unprivileged sandbox with FFmpeg only; capture output hash, ffprobe result, dependency inventory and cleanup record."
+    },
+    {
+      "repository": "https://github.com/solana-foundation/solana-microscope",
+      "license": "MIT (confirmed by Solana Foundation announcement)",
+      "latest_commit_date": "2026-11-24 (latest surfaced changelog release 0.2.0-rc.1; exact HEAD timestamp not independently available)",
+      "inspected_revision": "0.2.0-rc.1 changelog",
+      "purpose": "Self-hosted Solana program monitoring: decode IDL instructions/events, monitor multisig activity, expose Prometheus/Loki/Grafana and send Telegram alerts. Potential monitoring architecture for crypto department, not a token discovery feed.",
+      "free_dependencies": [
+        "Docker Engine + Compose v2",
+        "Solana JSON-RPC endpoint or Yellowstone gRPC endpoint",
+        "program IDL",
+        "Prometheus",
+        "Loki",
+        "Grafana",
+        "Alloy"
+      ],
+      "cost_and_hardware": "Software self-hosted; compute/storage and RPC endpoint are required. Public RPC quotas vary; Yellowstone or hosted endpoints may cost. No claim of zero-cost 24/7 operation.",
+      "evidence": {
+        "readme": "https://github.com/solana-foundation/solana-microscope/blob/main/README.md",
+        "license_announcement": "https://solana.com/news/solana-microscope",
+        "changelog": "https://github.com/solana-foundation/solana-microscope/blob/main/CHANGELOG.md"
+      },
+      "manifest_assessment": "README documents Docker Compose and RPC/Yellowstone data sources; changelog 0.2.0-rc.1 dated 2026-11-24 adds multi-program/multisig support. Exact latest commit date, dependency lock hashes, CI and security advisories remain unverified.",
+      "security_review": "No deployment or container execution performed. Must inspect Dockerfiles, compose privileges, image pinning, RPC data retention, Grafana exposure and upstream CI before any trial.",
+      "status": "candidate_blocked_on_runtime_cost_and_container_review",
+      "trial_status": "not_run",
+      "integration_status": "not_integrated",
+      "next_gate": "Static inspect container definitions and pin image digests; run config/schema-only tests offline before considering a bounded local compose test."
+    },
+    {
+      "repository": "https://github.com/OpenMontageInc/OpenMontage",
+      "license": "AGPL-3.0",
+      "latest_commit_date": "Not independently retrieved this run",
+      "inspected_revision": "main README",
+      "purpose": "Agent-assisted real-footage and generated-media video production with narration, subtitles and FFmpeg rendering; relevant to video factory.",
+      "free_dependencies": [
+        "Python 3.10+",
+        "FFmpeg",
+        "Node.js 22.23.4+ / 24 / 26",
+        "AI coding assistant",
+        "optional external research/image/model providers"
+      ],
+      "cost_and_hardware": "Local FFmpeg rendering is possible; web search, image generation or hosted model providers may incur charges. No paid provider should be enabled by default.",
+      "evidence": {
+        "readme": "https://github.com/OpenMontageInc/OpenMontage/blob/main/README.md",
+        "license_section": "https://github.com/OpenMontageInc/OpenMontage/blob/main/README.md#license"
+      },
+      "manifest_assessment": "README requires Python, FFmpeg and Node; documents contract tests without API keys, while full tests may exercise integrations. README states AGPLv3.",
+      "security_review": "No code executed. AGPL obligations need compatibility review before incorporating or modifying code; dependency manifest, lockfiles, CI and security advisories remain to inspect.",
+      "status": "blocked_license_and_dependency_review",
+      "trial_status": "not_run",
+      "integration_status": "not_integrated",
+      "next_gate": "Legal/license compatibility and optional provider audit; do not copy code into command center until approved."
+    },
+    {
+      "repository": "https://github.com/LING71671/open-reverselab",
+      "license": "Apache-2.0",
+      "latest_commit_date": "2026-10-21",
+      "inspected_revision": "main commit d0ccbdc",
+      "purpose": "AI reverse engineering workspace and MCP tools for Ghidra, Frida, x64dbg and Rizin; capability overlap with user's existing REA Lab.",
+      "free_dependencies": [
+        "Python and toolchain dependencies listed upstream",
+        "Ghidra/Frida/Rizin/x64dbg where supported",
+        "model endpoint may add cost"
+      ],
+      "cost_and_hardware": "Self-hosted but native reverse-engineering toolchains consume storage and CPU; some model integrations may cost.",
+      "evidence": {
+        "readme": "https://github.com/LING71671/open-reverselab",
+        "license": "https://github.com/LING71671/open-reverselab/blob/main/LICENSE",
+        "commits": "https://github.com/LING71671/open-reverselab/commits"
+      },
+      "manifest_assessment": "README confirms Apache-2.0 and MCP reverse engineering scope. Latest surfaced main commit dated 2026-10-21; not recent enough for automatic integration.",
+      "security_review": "No code executed. Maintainer activity is stale relative to current discovery window; overlapping capabilities with existing REA Lab mean integration duplication risk.",
+      "status": "rejected_for_now_stale_and_duplicate",
+      "trial_status": "not_run",
+      "integration_status": "not_integrated",
+      "next_gate": "Recheck only if upstream resumes maintenance or a specific unique capability gap is identified."
+    }
+  ]
+}
