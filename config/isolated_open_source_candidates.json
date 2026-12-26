@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 7,
+  "candidate_count": 8,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
@@ -246,6 +246,54 @@
         "Requires Node.js 20+ and browser installation; Actions runner resource usage to measure."
       ],
       "next_trial": "Static source and permission review; run a local static test page in an isolated browser with no credentials and network allowlist."
+    },
+    {
+      "name": "ghorbelhamdi/buddy-android",
+      "url": "https://github.com/ghorbelhamdi/buddy-android",
+      "description": "Android 11+ on-device AI agent shell with floating bubble, local MCP phone-control service and approval stops for send/pay/delete; supports OpenCode free models and multiple user-owned agent plans.",
+      "language": "Java",
+      "stars": 690,
+      "forks": 126,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-23T23:23:30Z",
+      "score": 0,
+      "categories": [
+        "Android phone automation",
+        "MCP tools",
+        "Mobile AI agent",
+        "Phone-first execution"
+      ],
+      "capability_gaps": [
+        "phone-native-executor",
+        "human-approval-ui",
+        "mobile-mcp-bridge"
+      ],
+      "first_seen": "2026-12-26",
+      "last_seen": "2026-12-26",
+      "source": "GitHub repository metadata, README, LICENSE, privacy policy and v3.0.0 release metadata reviewed 2026-12-26",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "app is free; OpenCode free models can run without API key/account; other agents use user-owned plan or optional paid provider",
+      "fit_assessment": "Very high phone-first fit: no PC, adb, root or Wi-Fi required; Android 11+ 64-bit; app can be built in Termux. Could become a user-operated mobile execution endpoint, while the central command center retains planning, audit and approval policy.",
+      "evidence": {
+        "readme": "https://github.com/ghorbelhamdi/buddy-android/blob/main/README.md",
+        "license": "https://github.com/ghorbelhamdi/buddy-android/blob/main/LICENSE",
+        "privacy": "https://github.com/ghorbelhamdi/buddy-android/blob/main/docs/PRIVACY.md",
+        "release": "https://github.com/ghorbelhamdi/buddy-android/releases/tag/v3.0.0",
+        "apk": "https://github.com/ghorbelhamdi/buddy-android/releases/download/v3.0.0/buddy.apk"
+      },
+      "latest_release": "v3.0.0 published 2026-12-23; upstream latest commit e064944143f20782ee41536541c0099e2b910926",
+      "cost_and_hardware": "No Buddy server or mandatory paid API. OpenCode free models are an option but quality/quotas vary; other providers require the user's own plan or may cost. Requires 64-bit Android 11+; accessibility service must be explicitly enabled. No PC/ADB/root/Wi-Fi needed.",
+      "security_review": "Accessibility service can read screen and operate apps. README says send/pay/delete actions stop for user approval, passwords/codes/payment details are not typed, and MCP listens on 127.0.0.1 with per-install token. Prompt injection remains a material risk. User must personally review permissions and app-provider data flows.",
+      "blockers": [
+        "No installation or execution performed; candidate is not yet validated on the user's handset.",
+        "Need confirm device is 64-bit Android 11+ and test battery/background reliability.",
+        "Need sandbox test against non-sensitive apps; verify approval stops for send/pay/delete and confirm credentials are never entered by agent.",
+        "Model free tier limits and quality depend on selected provider; no unlimited free inference claim."
+      ],
+      "next_trial": "After user chooses to install, perform phone-only compatibility check; test read-only screen inspection first, then a dummy note/task with approval gates. Do not grant banking, wallet, password manager or publishing workflows."
     }
   ]
 }
