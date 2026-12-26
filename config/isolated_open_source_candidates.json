@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 8,
+  "candidate_count": 11,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
@@ -294,6 +294,101 @@
         "Model free tier limits and quality depend on selected provider; no unlimited free inference claim."
       ],
       "next_trial": "After user chooses to install, perform phone-only compatibility check; test read-only screen inspection first, then a dummy note/task with approval gates. Do not grant banking, wallet, password manager or publishing workflows."
+    },
+    {
+      "name": "storytold/effectcraft",
+      "url": "https://github.com/storytold/effectcraft",
+      "description": "Pure-Rust motion graphics compositor with CLI and MCP control, headless render queue, H.264/HEVC/AV1/WebM output.",
+      "language": "Rust",
+      "license": "MIT OR Apache-2.0",
+      "pushed_at": "2026-12-26T01:06:47Z",
+      "categories": [
+        "Local video rendering",
+        "MCP video editing"
+      ],
+      "capability_gaps": [
+        "local-video-rendering",
+        "media-pipeline"
+      ],
+      "first_seen": "2026-12-27",
+      "last_seen": "2026-12-27",
+      "source": "GitHub Trending archive and upstream README, LICENSE-MIT, LICENSE-APACHE, Cargo.toml, Cargo.lock, latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified_dual_license",
+      "free_runtime_status": "local build; Rust 1.95+ and system graphics libraries; no paid API required; optional models download separately.",
+      "fit_assessment": "Strong native compositing and headless export candidate for video factory; can complement FFmpeg rather than replace it.",
+      "blockers": [
+        "Alpha software; upstream says not yet recommended for production client work.",
+        "Large Rust workspace and codec stack; full compile resource/time cost unknown.",
+        "Need review Cargo git dependencies, CI and security advisories before sandbox execution."
+      ],
+      "next_trial": "Pinned source checkout in disposable no-secrets environment; cargo metadata --locked, then minimal headless demo render with CPU/time/memory limits and SHA256/ffprobe validation."
+    },
+    {
+      "name": "MakeMyClip/editor",
+      "url": "https://github.com/MakeMyClip/editor",
+      "description": "Local FFmpeg editing application with CLI, MCP, transcript editing, silence removal, captions and NLE export.",
+      "language": "TypeScript",
+      "license": "MIT",
+      "pushed_at": "2026-12-24T06:45:11Z",
+      "categories": [
+        "FFmpeg media pipeline",
+        "MCP video editing"
+      ],
+      "capability_gaps": [
+        "local-video-rendering",
+        "media-pipeline",
+        "mcp-registry"
+      ],
+      "first_seen": "2026-12-27",
+      "last_seen": "2026-12-27",
+      "source": "GitHub Trending curated index and upstream README, LICENSE, package.json, latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "Local FFmpeg; local whisper.cpp option; no API key claimed by upstream. Root package-lock.json not found in checked path; transcription model download and local CPU cost apply.",
+      "fit_assessment": "High direct fit for editing and transcript/subtitle workflow, but overlaps existing FFmpeg Skill candidate; evaluate whether its transcript workflow adds distinct value.",
+      "blockers": [
+        "No root package-lock.json found in checked path; dependency reproducibility incomplete.",
+        "Need inspect npm scripts and lifecycle hooks, all transitive deps and MCP tool permission scope.",
+        "Whisper model size and license/redistribution conditions need verify."
+      ],
+      "next_trial": "Static package scripts/dependency audit; if clean, install with scripts disabled in isolated runner and test on generated synthetic media only."
+    },
+    {
+      "name": "frankShan001/CutVoke",
+      "url": "https://github.com/frankShan001/CutVoke",
+      "description": "Local-first multi-track desktop video editor with MCP interface, transcript/caption editing and FFmpeg export.",
+      "language": "Python",
+      "license": "MIT",
+      "pushed_at": "2026-12-26T17:58:22Z",
+      "categories": [
+        "Local video editing",
+        "MCP tools"
+      ],
+      "capability_gaps": [
+        "local-video-rendering",
+        "mcp-registry"
+      ],
+      "first_seen": "2026-12-27",
+      "last_seen": "2026-12-27",
+      "source": "GitHub Trending curated index and upstream README, LICENSE, pyproject.toml, uv.lock, latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "Python 3.10+, pinned uv.lock; FFmpeg required; OpenCV/Pillow/NumPy; local execution, no paid API inherent.",
+      "fit_assessment": "Potential desktop editor and MCP control plane, distinct from the factory's current render-only pipeline but overlaps EffectCraft/MakeMyClip at product level.",
+      "blockers": [
+        "Alpha status; GUI/desktop dependencies and resource requirements need test.",
+        "MCP tool allowlist and filesystem boundaries need source audit.",
+        "No test execution or SBOM produced yet."
+      ],
+      "next_trial": "Inspect MCP tools and file path handling; isolated test using synthetic project/media only, no user footage or credentials."
     }
-  ]
+  ],
+  "last_updated": "2026-12-27"
 }
