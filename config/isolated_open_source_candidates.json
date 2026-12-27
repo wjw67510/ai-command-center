@@ -432,6 +432,50 @@
         "No isolated execution, SBOM export or cleanup receipt has been produced."
       ],
       "next_trial": "Static source and dependency audit; then in a disposable no-secrets runner with network disabled, install pinned core only with hooks disabled, generate synthetic media, run one FFmpeg edit and validate output with ffprobe; save lock/hash/SBOM/log/cleanup receipt."
+    },
+    {
+      "name": "ronak-create/FableCut",
+      "url": "https://github.com/ronak-create/FableCut",
+      "description": "Local browser-based nonlinear video editor with JSON timeline, MCP and REST control, zero npm runtime dependencies, and human/agent shared editing.",
+      "language": "JavaScript",
+      "license": "MIT",
+      "pushed_at": "2026-12-26T17:08:52Z",
+      "categories": [
+        "Local video editing",
+        "MCP media control",
+        "Human-in-the-loop editing"
+      ],
+      "capability_gaps": [
+        "media-pipeline",
+        "mcp-registry",
+        "mobile-friendly-video-review"
+      ],
+      "first_seen": "2026-12-28",
+      "last_seen": "2026-12-28",
+      "source": "GitHub trending/topic discovery and upstream README, LICENSE, package.json, latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "maintenance_status": "active",
+      "free_runtime_status": "Node.js >=22 and local browser; package declares zero runtime npm dependencies; optional FFmpeg accelerates export; AI provider cost depends on connected agent/model; background-removal model downloads from CDN on first use.",
+      "fit_assessment": "Potential lighter local editor than desktop-heavy alternatives. JSON timeline, MCP/REST and undo/version behavior may support phone-visible review and agent-assisted edits without importing a large framework.",
+      "evidence": {
+        "readme": "https://github.com/ronak-create/FableCut/blob/main/README.md",
+        "license": "https://github.com/ronak-create/FableCut/blob/main/LICENSE",
+        "package": "https://github.com/ronak-create/FableCut/blob/main/package.json",
+        "latest_commit": "https://github.com/ronak-create/FableCut/commit/963d38c16fb25c42c4e214a6bdaa50ddbc5e8c0b",
+        "ci": "https://github.com/ronak-create/FableCut/actions"
+      },
+      "cost_and_hardware": "Node.js >=22 and modern browser. No runtime npm dependencies declared. Optional FFmpeg; background removal downloads a model; agent LLM cost is external and not included. Browser export may require explicit user click.",
+      "security_review": "MIT license and simple package manifest reviewed. No package-lock.json found at repository root; need audit server.js filesystem routes, REST/MCP auth boundaries, local network binding, and model/CDN downloads. GitHub Actions shows CI workflow history, but latest CI status and advisories are not fully reviewed.",
+      "blockers": [
+        "No package-lock.json found; no dependency lock or reproducible npm install evidence.",
+        "Need inspect MCP/REST route authentication, local server binding, file path validation and upload limits.",
+        "Need review upstream security advisories and latest CI job details.",
+        "No isolated execution, SBOM, hash receipt or cleanup record produced."
+      ],
+      "next_trial": "Run static route/path audit first; then disposable no-secrets runner with network disabled, synthetic clips only, bounded Node process, node --test and local browser export/ffprobe validation; record source SHA, SBOM, logs and cleanup."
     }
   ],
   "last_updated": "2026-12-28"
