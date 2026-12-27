@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 11,
+  "candidate_count": 12,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
@@ -388,6 +388,41 @@
         "No test execution or SBOM produced yet."
       ],
       "next_trial": "Inspect MCP tools and file path handling; isolated test using synthetic project/media only, no user footage or credentials."
+    },
+    {
+      "name": "mobile-next/mobile-mcp",
+      "url": "https://github.com/mobile-next/mobile-mcp",
+      "description": "Apache-2.0 MCP server for structured automation of native Android/iOS apps on emulators, simulators and real devices; accessibility-tree-first with screenshot fallback.",
+      "language": "TypeScript",
+      "stars": 11610,
+      "forks": 1029,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-26T20:14:50Z",
+      "categories": [
+        "Android and iOS automation",
+        "MCP tools",
+        "REA Lab E2E testing"
+      ],
+      "capability_gaps": [
+        "android-analysis-e2e",
+        "mobile-mcp-bridge",
+        "real-device-validation"
+      ],
+      "first_seen": "2026-12-27",
+      "last_seen": "2026-12-27",
+      "source": "GitHub repository metadata and upstream README reviewed on 2026-12-27; license SPDX metadata reports Apache-2.0.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "free_runtime_status": "Open-source server; local Node.js host and device/emulator required; cloud device service is optional and may be paid; no paid API inherently required for local device use.",
+      "fit_assessment": "Useful shared mobile QA adapter for REA Lab and command-center E2E, especially structured accessibility snapshots and repeatable native-app flows. It does not itself provide a phone-only Android execution host; a local host or emulator is required.",
+      "blockers": [
+        "Requires a Node.js MCP host and attached Android/iOS emulator or device; not a standalone phone-only solution.",
+        "Need inspect package scripts, transitive dependencies, tool permissions, file access and device authorization before installation.",
+        "No project-specific test has run in this repository."
+      ],
+      "next_trial": "Static package and tool-scope review; run only against a disposable Android emulator and synthetic sample app, then capture deterministic before/after UI evidence."
     }
   ],
   "last_updated": "2026-12-27"
