@@ -388,7 +388,95 @@
         "No test execution or SBOM produced yet."
       ],
       "next_trial": "Inspect MCP tools and file path handling; isolated test using synthetic project/media only, no user footage or credentials."
+    },
+    {
+      "name": "KyaniteLabs/kinocut",
+      "url": "https://github.com/KyaniteLabs/kinocut",
+      "description": "Local guardrailed FFmpeg video editing MCP server, Python client and CLI with preflight validation, new-file defaults, quality checks and video receipts.",
+      "language": "Python",
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-27T23:37:49Z",
+      "categories": [
+        "MCP video editing",
+        "Local FFmpeg media pipeline",
+        "Video quality gates"
+      ],
+      "capability_gaps": [
+        "media-pipeline",
+        "mcp-registry",
+        "video-quality-validation"
+      ],
+      "first_seen": "2026-12-28",
+      "last_seen": "2026-12-28",
+      "source": "GitHub Trending/MCP directory discovery; upstream README, LICENSE, pyproject.toml, uv.lock and latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "maintenance_status": "active",
+      "free_runtime_status": "local FFmpeg + Python 3.11+; core MCP/CLI has no mandatory paid API; optional Whisper/Torch, Anthropic, model and advanced audio/image extras add large downloads or provider costs.",
+      "fit_assessment": "Strong fit for a guarded local media adapter: validates edits before FFmpeg, defaults to new outputs, exposes MCP/CLI and records video receipts. Prefer adapter-level reuse rather than importing its full runtime.",
+      "evidence": {
+        "readme": "https://github.com/KyaniteLabs/kinocut/blob/master/README.md",
+        "license": "https://github.com/KyaniteLabs/kinocut/blob/master/LICENSE",
+        "dependencies": "https://github.com/KyaniteLabs/kinocut/blob/master/pyproject.toml",
+        "lockfile": "https://github.com/KyaniteLabs/kinocut/blob/master/uv.lock",
+        "latest_commit": "https://github.com/KyaniteLabs/kinocut/commit/c14b01c0635782b3153fbcbb806d8d5c9a0af3b1"
+      },
+      "cost_and_hardware": "FFmpeg and Python 3.11+ required. Core local editing has no mandatory hosted model. Optional transcription pulls Whisper + Torch; optional image/audio/AI extras can substantially increase disk, RAM and CPU/GPU use; Anthropic extra requires a provider account/API and is excluded from free-first trial.",
+      "security_review": "README documents typed/preflight-checked tools, new-file default, explicit overwrite and no unsolicited network calls; source-level tool path/command audit, advisories and full CI review remain incomplete. Lockfile pins package versions and artifact hashes.",
+      "blockers": [
+        "The full uv.lock contains large optional AI/model dependencies; trial must install only the minimal core and explicitly exclude provider extras.",
+        "Need inspect all MCP tool filesystem scopes, subprocess allowlists, timeout and network behavior before execution.",
+        "Need inspect upstream Security Advisories, recent CI results and transitive licenses.",
+        "No isolated execution, SBOM export or cleanup receipt has been produced."
+      ],
+      "next_trial": "Static source and dependency audit; then in a disposable no-secrets runner with network disabled, install pinned core only with hooks disabled, generate synthetic media, run one FFmpeg edit and validate output with ffprobe; save lock/hash/SBOM/log/cleanup receipt."
+    },
+    {
+      "name": "ronak-create/FableCut",
+      "url": "https://github.com/ronak-create/FableCut",
+      "description": "Local browser-based nonlinear video editor with JSON timeline, MCP and REST control, zero npm runtime dependencies, and human/agent shared editing.",
+      "language": "JavaScript",
+      "license": "MIT",
+      "pushed_at": "2026-12-26T17:08:52Z",
+      "categories": [
+        "Local video editing",
+        "MCP media control",
+        "Human-in-the-loop editing"
+      ],
+      "capability_gaps": [
+        "media-pipeline",
+        "mcp-registry",
+        "mobile-friendly-video-review"
+      ],
+      "first_seen": "2026-12-28",
+      "last_seen": "2026-12-28",
+      "source": "GitHub trending/topic discovery and upstream README, LICENSE, package.json, latest commit reviewed.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified",
+      "maintenance_status": "active",
+      "free_runtime_status": "Node.js >=22 and local browser; package declares zero runtime npm dependencies; optional FFmpeg accelerates export; AI provider cost depends on connected agent/model; background-removal model downloads from CDN on first use.",
+      "fit_assessment": "Potential lighter local editor than desktop-heavy alternatives. JSON timeline, MCP/REST and undo/version behavior may support phone-visible review and agent-assisted edits without importing a large framework.",
+      "evidence": {
+        "readme": "https://github.com/ronak-create/FableCut/blob/main/README.md",
+        "license": "https://github.com/ronak-create/FableCut/blob/main/LICENSE",
+        "package": "https://github.com/ronak-create/FableCut/blob/main/package.json",
+        "latest_commit": "https://github.com/ronak-create/FableCut/commit/963d38c16fb25c42c4e214a6bdaa50ddbc5e8c0b",
+        "ci": "https://github.com/ronak-create/FableCut/actions"
+      },
+      "cost_and_hardware": "Node.js >=22 and modern browser. No runtime npm dependencies declared. Optional FFmpeg; background removal downloads a model; agent LLM cost is external and not included. Browser export may require explicit user click.",
+      "security_review": "MIT license and simple package manifest reviewed. No package-lock.json found at repository root; need audit server.js filesystem routes, REST/MCP auth boundaries, local network binding, and model/CDN downloads. GitHub Actions shows CI workflow history, but latest CI status and advisories are not fully reviewed.",
+      "blockers": [
+        "No package-lock.json found; no dependency lock or reproducible npm install evidence.",
+        "Need inspect MCP/REST route authentication, local server binding, file path validation and upload limits.",
+        "Need review upstream security advisories and latest CI job details.",
+        "No isolated execution, SBOM, hash receipt or cleanup record produced."
+      ],
+      "next_trial": "Run static route/path audit first; then disposable no-secrets runner with network disabled, synthetic clips only, bounded Node process, node --test and local browser export/ffprobe validation; record source SHA, SBOM, logs and cleanup."
     }
   ],
-  "last_updated": "2026-12-27"
+  "last_updated": "2026-12-28"
 }
