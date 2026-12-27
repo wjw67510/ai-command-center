@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 11,
+  "candidate_count": 13,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
