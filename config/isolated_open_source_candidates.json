@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "policy": "Metadata-only candidate registry. Registration is not approval, installation, execution, or integration. Unknown licenses and paid dependencies remain blocked.",
-  "candidate_count": 13,
+  "candidate_count": 14,
   "candidates": [
     {
       "name": "HKUDS/DeepCode",
@@ -476,6 +476,51 @@
         "No isolated execution, SBOM, hash receipt or cleanup record produced."
       ],
       "next_trial": "Run static route/path audit first; then disposable no-secrets runner with network disabled, synthetic clips only, bounded Node process, node --test and local browser export/ffprobe validation; record source SHA, SBOM, logs and cleanup."
+    },
+    {
+      "name": "nano-muse/nanoMuse",
+      "url": "https://github.com/nano-muse/nanoMuse",
+      "description": "GPL-3.0 personal agent spanning Android/iOS, desktop, web console and self-hostable relay; can continue tasks while app is closed and requests approval before irreversible actions.",
+      "language": "Swift",
+      "stars": 5041,
+      "license": "GPL-3.0",
+      "pushed_at": "2026-12-27T05:28:11Z",
+      "categories": [
+        "Cross-device personal agent",
+        "Android/iOS",
+        "Self-hosted relay",
+        "Human approval"
+      ],
+      "capability_gaps": [
+        "phone-native-executor",
+        "durable-agent-runtime",
+        "cross-device-task-continuity"
+      ],
+      "first_seen": "2026-12-28",
+      "last_seen": "2026-12-28",
+      "source": "GitHub repository API, upstream README, LICENSE, latest release metadata reviewed 2026-12-28.",
+      "review_status": "candidate",
+      "integration_status": "not_integrated",
+      "execution_status": "not_run",
+      "license_status": "identified_copyleft",
+      "free_runtime_status": "Community relay advertises a free model allowance funded by the developer; after quota exhaustion users need their own model key or self-host a relay. Self-hosting needs a server/device and model/provider resources; unlimited free inference is not established.",
+      "fit_assessment": "Potential cross-device task continuity and approval UX candidate for the mobile execution department. Supports Chinese documentation and an Android client, but architecture includes multiple apps and relay, so it is not a verified phone-only, zero-cost deployment.",
+      "evidence": {
+        "readme": "https://github.com/nano-muse/nanoMuse/blob/main/README.md",
+        "chinese_readme": "https://github.com/nano-muse/nanoMuse/blob/main/docs/readme/README_zh.md",
+        "license": "https://github.com/nano-muse/nanoMuse/blob/main/LICENSE",
+        "latest_release": "https://github.com/nano-muse/nanoMuse/releases/tag/v1.0.12"
+      },
+      "latest_release": "v1.0.12 published 2026-12-23; upstream latest push 2026-12-27.",
+      "cost_and_hardware": "Client software is open source. Community relay free allowance is quota-limited and funded by maintainers; after quota exhaustion requires own model key or self-hosted relay. Local model and relay compute/storage/network costs depend on hardware and provider. No zero-cost unlimited runtime claim.",
+      "security_review": "GPL-3.0 license confirmed. README describes approval before irreversible actions and relay architecture. Before trial, inspect authentication, relay data retention, model-provider routing, local file/device permissions and app background behavior. Never connect real social, wallet, banking or password-manager accounts.",
+      "blockers": [
+        "GPL-3.0 copyleft obligations require compatibility review before code reuse or distribution in this ecosystem.",
+        "Community relay allowance is limited; own-key or self-host path may add API/server/model costs.",
+        "No Android handset install or project-specific execution has been performed.",
+        "Need review relay authentication, data flow, local permission scopes and approval enforcement."
+      ],
+      "next_trial": "Metadata-only candidate. Perform static architecture and permission review; if acceptable, test Android client with synthetic data and a disposable relay, no personal accounts, no secrets, and explicit approval checks."
     }
   ],
   "last_updated": "2026-12-28"
