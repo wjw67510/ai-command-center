@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "scan_date": "2026-12-29",
+  "status_note": "Assessment records only. No third-party code was cloned, installed, or executed. These entries are not integrated adapters.",
+  "discovery": {
+    "github_search_queries": 6,
+    "github_api_rows_returned": 156,
+    "unique_repository_count": null,
+    "unique_repository_count_note": "The connected search response omitted repository identity fields for part of the result payload; exact cross-query deduplication cannot be truthfully computed.",
+    "trending_and_directory_sources": [
+      "https://github.com/jastfan/github-trending/blob/main/archives/2026-12/2026-12-28.md",
+      "https://githubtrending.today/topic/mcp/",
+      "https://github.com/ZanePoe/awesome_ai_video_creation",
+      "https://awesome.ecosyste.ms/topics/mcp",
+      "https://awesome-ai.yusufstar.com/"
+    ]
+  },
+  "candidates": [
+    {
+      "repository": "https://github.com/Thysrael/Horizon",
+      "license": "MIT (LICENSE file verified)",
+      "latest_commit": "Trending source confirms activity on 2026-12-28; exact commit timestamp not independently returned by connected GitHub API",
+      "free_dependencies": ["Python >=3.11.5", "uv", "aiohttp", "httpx", "feedparser", "ddgs", "MCP SDK"],
+      "paid_or_optional_dependencies": ["Anthropic SDK", "OpenAI SDK", "Google GenAI SDK are declared dependencies; usable provider credentials may incur costs; OpenBB optional extra may require paid data"],
+      "purpose": "Chinese/English news and trend aggregation, MCP and webhook surfaces; possible research-intelligence department capability.",
+      "evidence": [
+        "README.md read from upstream",
+        "pyproject.toml read from upstream",
+        "uv.lock read from upstream",
+        "LICENSE read from upstream"
+      ],
+      "risk_review": "Security advisories, source-by-source terms, and CI/test execution were not fully audited in this run.",
+      "status": "security_review",
+      "trial": "not_run",
+      "integration": "not_integrated"
+    },
+    {
+      "repository": "https://github.com/Panniantong/Agent-Reach",
+      "license": "MIT (LICENSE file verified)",
+      "latest_commit": "Exact latest commit timestamp not independently verified in this run; trending source showed it active on 2026-12-28",
+      "free_dependencies": ["Python >=3.10", "requests", "loguru", "PyYAML", "pinned yt-dlp"],
+      "paid_or_optional_dependencies": ["Cloud version is separate; platform access may require cookies, accounts, proxies, or external services depending on connector"],
+      "purpose": "Read/search public web and selected social/video platforms for research intelligence.",
+      "evidence": [
+        "README.md read from upstream",
+        "pyproject.toml read from upstream",
+        "LICENSE read from upstream",
+        "GitHub Security page reports no published advisories and provides SECURITY.md"
+      ],
+      "risk_review": "No lockfile found at checked root paths. Platform terms, authentication boundaries, scraping behavior, and per-platform connector safety require review before trial. Do not use to bypass login, paywalls, or anti-abuse controls.",
+      "status": "blocked_authorization",
+      "trial": "not_run",
+      "integration": "not_integrated"
+    },
+    {
+      "repository": "https://github.com/storytold/effectcraft",
+      "license": "MIT OR Apache-2.0 (Cargo workspace manifest verified)",
+      "latest_commit": "2026-12-28 02:46 UTC reported by a mirror; authoritative GitHub commit timestamp not independently confirmed",
+      "free_dependencies": ["Rust 1.95", "Cargo", "workspace Rust crates"],
+      "paid_or_optional_dependencies": ["Native graphics/toolchain requirements and large compilation footprint; hardware/resource cost not measured"],
+      "purpose": "Local Rust motion graphics/compositing and rendering; potential supplemental visual-effects engine, not a replacement for existing HyperFrames pipeline.",
+      "evidence": [
+        "Cargo.toml workspace manifest read from upstream",
+        "Trending/maintenance listing reports recent activity",
+        "Mirror branch index reports main updated 2026-12-28"
+      ],
+      "risk_review": "Cargo.lock, full dependency license inventory, security advisories, CI status, and constrained build feasibility not yet verified.",
+      "status": "security_review",
+      "trial": "not_run",
+      "integration": "not_integrated"
+    }
+  ],
+  "deduplication_and_existing_capabilities": [
+    {
+      "repository": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "decision": "duplicate_existing_capability",
+      "evidence": "free-ai-video-factory/docs/open-source-adoption.md confirms HyperFrames is already the primary timeline/render engine; CLI package metadata and upstream LICENSE were checked."
+    },
+    {
+      "repository": "https://github.com/KyaniteLabs/kinocut",
+      "license": "Apache-2.0",
+      "decision": "already_registered_previous_scan_do_not_duplicate",
+      "evidence": "Upstream LICENSE, README, pyproject.toml, and uv.lock were checked; release 2.5.0 published 2026-12-27."
+    },
+    {
+      "repository": "https://github.com/concat-team/concat",
+      "license": "AGPL-3.0",
+      "decision": "blocked_license_review",
+      "evidence": "Current curated video directory lists AGPL-3.0; no code import."
+    }
+  ],
+  "trial_summary": {
+    "isolated_trials": 0,
+    "passed": 0,
+    "failed": 0,
+    "reason": "No approved disposable sandbox with network/credential/resource controls and cleanup receipt was available through this run's connected tools. No untrusted code was executed."
+  }
+}
