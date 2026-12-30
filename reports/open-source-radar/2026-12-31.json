@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "scan_date": "2026-12-31",
+  "discovery": {
+    "github_search_api_query_batches": 5,
+    "trending_sources_checked": [
+      "https://github.com/jastfan/github-trending/blob/main/archives/2026-12/2026-12-30.md",
+      "https://github.com/jastfan/github-trending",
+      "https://makerrelay.com/trending/topic/automation",
+      "https://mcp.zaidanlab.dev/"
+    ],
+    "search_result_total": null,
+    "search_result_total_note": "Connector returned repository objects for multiple query batches, but the combined response was truncated before all per-query counts could be preserved. No total is fabricated.",
+    "unique_repository_count": null,
+    "unique_repository_count_note": "The full result sets were not retained in the tool response; exact global deduplication count is unavailable.",
+    "fully_assessed_candidates": 2,
+    "registered_candidates": 1,
+    "isolated_trials": 0,
+    "trials_passed": 0,
+    "trials_failed": 0
+  },
+  "candidates": [
+    {
+      "repository": "https://github.com/jackwener/OpenCLI",
+      "license": "Apache-2.0; LICENSE file and package.json verified",
+      "latest_commit": "2026-12-30T21:25:22Z",
+      "latest_commit_url": "https://github.com/jackwener/OpenCLI/commit/bf43f06d4f2eeb2e9aef0e30b346ecfb6a8fa443",
+      "free_dependencies": [
+        "Node.js >=20.18.1",
+        "npm dependencies declared in package.json",
+        "local Chrome/Chromium and Browser Bridge for browser-backed adapters"
+      ],
+      "purpose": "Website-to-CLI and MCP/browser adapter ecosystem; possible research and public-information ingestion capability for the command center.",
+      "cost_and_limits": [
+        "Core package is open source; site login credentials remain user-owned and must not be harvested or copied.",
+        "Some adapters require authenticated local browser sessions and platform-specific access.",
+        "Do not use publishing, follow, like, comment, or other side-effect commands without explicit user approval and official platform authorization."
+      ],
+      "supply_chain_findings": [
+        "package.json declares postinstall: node scripts/postinstall.js and node scripts/fetch-adapters.js; these install hooks must not be run automatically.",
+        "package.json declares preuninstall network request to localhost shutdown endpoint.",
+        "No dependency install or executable test was run."
+      ],
+      "evidence": [
+        "Upstream README.md read: https://github.com/jackwener/OpenCLI/blob/main/README.md",
+        "Upstream LICENSE read: https://github.com/jackwener/OpenCLI/blob/main/LICENSE",
+        "Upstream package.json read: https://github.com/jackwener/OpenCLI/blob/main/package.json",
+        "Latest commit retrieved from GitHub: bf43f06d4f2eeb2e9aef0e30b346ecfb6a8fa443"
+      ],
+      "status": "registered_security_review",
+      "trial": "not_run",
+      "integration": "not_integrated"
+    },
+    {
+      "repository": "https://github.com/OpenMontageInc/OpenMontage",
+      "license": "AGPL-3.0; LICENSE file verified",
+      "latest_commit": "2026-12-24T17:43:11Z",
+      "latest_commit_url": "https://github.com/OpenMontageInc/OpenMontage/commit/cdf36a075870201b164c1d865c00dbf7243c9ac0",
+      "free_dependencies": [
+        "Python 3.10+",
+        "FFmpeg",
+        "Node.js 22/24/26 supported lines",
+        "Piper TTS for offline narration"
+      ],
+      "purpose": "Agentic video production, editing, subtitles, voice and final rendering.",
+      "cost_and_limits": [
+        "README documents optional paid provider API keys for video, image, music and premium TTS.",
+        "Some local GPU video models require substantial hardware and model downloads.",
+        "README advertises zero-key workflows, but the exact full no-key production envelope needs separate reproducibility testing."
+      ],
+      "supply_chain_findings": [
+        "requirements.txt includes Google GenAI, OpenAI and Google Auth clients, among other dependencies.",
+        "No lockfile or full dependency license inventory was verified in this pass.",
+        "AGPL-3.0 obligations require legal/architecture review before any integration."
+      ],
+      "evidence": [
+        "Upstream README.md: https://github.com/OpenMontageInc/OpenMontage/blob/main/README.md",
+        "Upstream LICENSE: https://github.com/OpenMontageInc/OpenMontage/blob/main/LICENSE",
+        "Upstream requirements.txt: https://github.com/OpenMontageInc/OpenMontage/blob/main/requirements.txt",
+        "Latest commit: https://github.com/OpenMontageInc/OpenMontage/commit/cdf36a075870201b164c1d865c00dbf7243c9ac0"
+      ],
+      "status": "blocked_license_review",
+      "trial": "not_run",
+      "integration": "not_integrated"
+    }
+  ],
+  "additional_trending_leads_not_registered": [
+    {
+      "repository": "https://github.com/codeWithNitish01/OpenUltron",
+      "reason": "Trending lead only; LICENSE and dependency manifest were not verified in this pass."
+    },
+    {
+      "repository": "https://github.com/OpenBMB/VoxCPM",
+      "reason": "Trending TTS lead; LICENSE, model weights, hardware requirements and dependency manifest were not verified in this pass."
+    },
+    {
+      "repository": "https://github.com/heygen-com/hyperframes",
+      "reason": "Existing video-factory capability; duplicate adoption avoided."
+    }
+  ],
+  "safety": {
+    "third_party_code_executed": false,
+    "install_hooks_executed": false,
+    "secrets_used": false,
+    "production_permissions_used": false,
+    "trial_environment_available": false,
+    "trial_blocker": "No disposable sandbox with enforced network, credential, CPU/memory/time limits and cleanup evidence was exposed by the connected GitHub tools in this run."
+  }
+}
