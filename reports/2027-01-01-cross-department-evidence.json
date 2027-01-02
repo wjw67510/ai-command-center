@@ -1,88 +1,213 @@
 {
   "schema_version": 1,
-  "snapshot_date": "2027-01-01",
-  "source_of_truth": "GitHub repository metadata, commit search, pull request records, workflow jobs, and artifact listings checked during this run",
+  "snapshot_date": "2027-01-02",
+  "source_of_truth": "GitHub repository metadata, main branch refs, open PR lists, workflow runs, job results and artifact listings queried on 2027-01-02",
   "governance": {
     "central_repository": "wjw67510/ai-command-center",
     "no_auto_merge": true,
     "free_first": true,
-    "publishing_spending_trading_signing_secrets_or_permission_changes": "approval_required_or_prohibited_without_explicit_authorization",
-    "completion_rule": "A department is not complete unless target execution succeeds, receipt validation succeeds, and the expected deliverable exists and is verified."
+    "safety": "No secrets, permissions, deployment, public publishing, spending, trading or signing changed.",
+    "completion_rule": "Department delivery requires successful target execution, validated receipt, and verified expected artifact. Workflow success alone is insufficient."
   },
   "repositories": [
     {
       "id": "command-center",
       "repository": "wjw67510/ai-command-center",
       "main_sha": "76b19bff963a766207aa73bd8786361d42f79b4f",
-      "latest_main_workflow": {"run_id": 52415380114, "name": "Validate command center", "conclusion": "success"},
-      "open_pull_requests": [89, 94, 95],
-      "evidence": [
-        {"type": "pr_ci", "pr": 94, "run_id": 52860873741, "conclusion": "success", "draft": true},
-        {"type": "pr", "pr": 95, "head_sha": "e848971d61a5e01b959edbeaffde552d253dc1a5", "draft": true, "ci_runs_found": 0, "changed_files": 1, "additions": 11905, "review_note": "Large metadata-only registry update; do not merge without validating dataset size, duplicates, license fields and CI."}
+      "open_prs": [
+        89,
+        94,
+        95,
+        96
       ],
-      "status": "partial"
+      "pr96": {
+        "state": "open",
+        "draft": false,
+        "head_sha": "efe7a5fd11e73a8c5854d0daefb6e7bb425afb7c",
+        "prior_ci_run": {
+          "id": 53060982295,
+          "conclusion": "success"
+        },
+        "note": "Evidence PR; this update will trigger fresh validation."
+      },
+      "status": "partial",
+      "blocker": "No verified central-to-child dispatch, child execution, receipt validation and artifact acceptance golden path."
     },
     {
       "id": "rea-lab",
       "repository": "wjw67510/wjw67510-rea-lab",
       "main_sha": "ca925df88a7717cfeb31c448a627d64104844640",
-      "latest_main_workflows": [
-        {"run_id": 50558411668, "name": "CI", "conclusion": "success"},
-        {"run_id": 50558411477, "name": "Real Android APK analysis E2E", "conclusion": "success"}
+      "open_prs": [],
+      "latest_ci": {
+        "run_id": 53184040531,
+        "conclusion": "success",
+        "created_at": "2027-01-01T18:56:22Z"
+      },
+      "android_e2e": {
+        "job": "android_analysis_e2e / android-analysis",
+        "conclusion": "success",
+        "artifact": {
+          "name": "real-android-analysis-e2e",
+          "id": 18420210992,
+          "size_bytes": 2285,
+          "expired": false
+        }
+      },
+      "additional_artifact_count": 20,
+      "skipped_jobs": [
+        "Python producer tests",
+        "Documentation",
+        "Deep static checks",
+        "Reverse tools quality",
+        "website",
+        "Reconstruction readiness",
+        "nativeaot",
+        "Source-built conformance fixtures"
       ],
-      "android_e2e_artifacts": [],
-      "open_pull_requests": [],
-      "status": "partial_artifact_missing_on_latest_verified_e2e_run"
+      "status": "partial",
+      "blocker": "Android E2E artifact now confirmed; broader web, Electron and native acceptance remains incomplete, and several conditional jobs were skipped."
     },
     {
       "id": "solana",
       "repository": "wjw67510/solana-meme-ai-researcher",
-      "main_sha": "122d365a41b313d3e866e2a69fb2fcf823b44277",
-      "latest_verified_run": {
-        "run_id": 52865792240,
-        "jobs": ["Solana and BNB Chain research snapshot", "Unit tests"],
+      "main_sha": "453c324bc6578a825a2a5e577bbf8292d292e8c4",
+      "open_prs": [],
+      "latest_research_run": {
+        "id": 53219408092,
+        "head_sha": "d7c57e7c67ea780db2044d547ed75a3712d40566",
         "conclusion": "success",
+        "jobs": [
+          "Unit tests",
+          "Solana and BNB Chain research snapshot"
+        ],
         "artifacts": [
-          {"name": "recommendation-state", "size_bytes": 2377634, "expired": false},
-          {"name": "solana-research-4144", "size_bytes": 5658425, "expired": false}
+          {
+            "name": "recommendation-state",
+            "id": 18434043114,
+            "size_bytes": 2561337,
+            "expired": false
+          },
+          {
+            "name": "solana-research-4187",
+            "id": 18433966938,
+            "size_bytes": 5706051,
+            "expired": false
+          }
         ]
       },
-      "known_failed_run": {"run_id": 52865555712, "job": "scan", "conclusion": "failure"},
-      "status": "research_artifacts_verified_live_delivery_unverified"
+      "latest_zora_radar": {
+        "run_id": 53219340476,
+        "conclusion": "success",
+        "artifacts": []
+      },
+      "status": "partial",
+      "blocker": "Research outputs verified, but fresh <=5-minute candidate discovery, 12-hour cutoff, Buy/Watch/No evidence quality, duplicate suppression and Telegram delivery are not proven end to end."
     },
     {
       "id": "video-factory",
       "repository": "wjw67510/free-ai-video-factory",
       "main_sha": "30393ca83e8e53fcf9bb7a090319873533c28fee",
-      "open_pull_requests": [1],
-      "latest_verified_production_run": {"run_id": 48927277329, "conclusion": "success", "artifacts": []},
-      "registry_status": "paused",
-      "status": "blocked_no_verified_mp4_artifact"
+      "open_prs": [
+        1
+      ],
+      "latest_render": {
+        "run_id": 48927277329,
+        "conclusion": "success",
+        "jobs": [
+          {
+            "name": "render",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": []
+      },
+      "status": "blocked",
+      "blocker": "Render job reports success but no retained MP4 artifact is listed; playable output and ffprobe evidence are absent."
     },
     {
       "id": "qicai-mobile",
       "repository": "wjw67510/qicai-ai-v6-2",
       "visibility": "private",
       "main_sha": "d1a3eaefc306ef1b4da8852f35787a9bc6f55364",
-      "latest_verified_workflow_runs": [],
-      "status": "blocked_no_verified_apk_build"
+      "open_prs": [],
+      "latest_workflow_runs": [],
+      "status": "blocked",
+      "blocker": "No Actions workflow runs or verified APK build; HK/Macau isolation and required UI/build checks remain unverified."
     }
   ],
   "departments": [
-    {"id": "command-center", "status": "partial", "blocker": "No verified central-to-child dispatch, child execution, receipt validation and artifact acceptance golden path."},
-    {"id": "rea", "status": "partial", "blocker": "Latest verified Android E2E run has no listed artifacts; web, Electron and native coverage remain unverified."},
-    {"id": "solana", "status": "partial", "blocker": "Research artifacts and unit tests exist, but fresh-candidate timing, risk correctness and Telegram delivery are not proven end to end."},
-    {"id": "content-media", "status": "partial", "blocker": "No verified official publishing authorization or delivered platform post; draft/package only."},
-    {"id": "lottery-mobile", "status": "blocked", "blocker": "No verified APK build; Hong Kong and Macau isolation and required feature scope need build-level validation."},
-    {"id": "open-source-intelligence", "status": "partial", "blocker": "Candidate metadata is not installation or integration; PR 95 has no observed PR CI run and requires review."},
-    {"id": "commercial-operations", "status": "not_verified", "blocker": "No verified customer acceptance, transaction or revenue evidence."}
+    {
+      "id": "command-center",
+      "status": "partial",
+      "next_gate": "Synthetic repository_dispatch -> child workflow -> signed/validated receipt -> artifact manifest verification."
+    },
+    {
+      "id": "rea",
+      "status": "partial",
+      "next_gate": "Keep Android artifact evidence; execute remaining web/Electron/native suites and explain conditional skips."
+    },
+    {
+      "id": "solana",
+      "status": "partial",
+      "next_gate": "Verify candidate timestamps, age filters, risk evidence, duplicate suppression and actual Telegram delivery without trading/signing."
+    },
+    {
+      "id": "content-media",
+      "status": "partial",
+      "next_gate": "Produce complete draft/video package; verify official platform API/OAuth before any publishing claim. Human approval remains mandatory."
+    },
+    {
+      "id": "lottery-mobile",
+      "status": "blocked",
+      "next_gate": "Identify reproducible source/build pipeline and build APK; prove strict HK/Macau data and rule isolation. Only requested special-number and zodiac modes; no 正码."
+    },
+    {
+      "id": "open-source-intelligence",
+      "status": "partial",
+      "next_gate": "Review candidate license, recent maintenance, runtime cost, phone compatibility and security before integration."
+    },
+    {
+      "id": "commercial-operations",
+      "status": "not_verified",
+      "next_gate": "Create demonstrable deliverable packages and obtain real customer acceptance before claiming revenue."
+    }
+  ],
+  "open_source_candidates": [
+    {
+      "repository": "wangzan101/Mika",
+      "url": "https://github.com/wangzan101/Mika",
+      "area": "Android on-device agent",
+      "status": "candidate_only",
+      "risk": "Accessibility permissions and local data handling need review."
+    },
+    {
+      "repository": "mobile-next/mobile-mcp",
+      "url": "https://github.com/mobile-next/mobile-mcp",
+      "area": "Android/iOS device testing and MCP",
+      "status": "candidate_only",
+      "risk": "Check device bridge permissions and whether required host runtime fits zero-budget phone-first use."
+    },
+    {
+      "repository": "n8n-io/nod",
+      "url": "https://github.com/n8n-io/nod",
+      "area": "local-first personal agent",
+      "status": "candidate_only",
+      "risk": "Model and machine runtime costs; not a free hosted daemon."
+    },
+    {
+      "repository": "callstack/agent-device",
+      "url": "https://github.com/callstack/agent-device",
+      "area": "device automation",
+      "status": "candidate_only",
+      "risk": "Validate simulator/device prerequisites and permission boundary."
+    }
   ],
   "next_acceptance_gates": [
-    "Run a harmless central-to-child repository_dispatch with a synthetic task ID and verify the child workflow actually starts.",
-    "Validate the child receipt against the central task ID, idempotency key and expected artifact manifest.",
-    "Verify artifact existence and content, not only workflow success.",
-    "Keep Solana Buy/Watch/No and Telegram delivery separate from research snapshot success.",
-    "Keep video factory paused until a playable MP4 with narration, music, subtitles and ffprobe evidence is retained.",
-    "Keep Qicai paused until a reproducible APK build and HK/Macau isolation tests pass."
+    "Run a harmless synthetic central-to-child dispatch and verify the child workflow actually starts.",
+    "Validate child receipt against central task ID, idempotency key and expected artifact manifest.",
+    "Verify artifact contents, not just workflow conclusion.",
+    "Keep Solana research success separate from Telegram delivery and token recommendation correctness.",
+    "Require a playable MP4 artifact with narration, music, subtitles and ffprobe evidence before video delivery.",
+    "Require reproducible APK build plus HK/Macau isolation tests before mobile app delivery."
   ]
 }
